@@ -8,122 +8,129 @@
   },
   "settings": {
     "width": 3200,
-    "height": 960,
+    "height": 1500,
     "tile_size": 32,
-    "gravity": 980.0
+    "gravity": 980.0,
+    "move_speed": 300.0,
+    "jump_strength": 520.0
   },
   "objects": [
     {
-      "height": 32,
       "id": "platform_a21a79cf",
       "type": "platform",
-      "width": 128,
-      "x": 96,
-      "y": 416
+      "color": "#60a5fa",
+      "x": 96.0,
+      "y": 992.0,
+      "width": 128.0,
+      "height": 32.0
     },
     {
-      "height": 32,
       "id": "platform_9260f014",
       "type": "platform",
-      "width": 128,
-      "x": 320,
-      "y": 384
+      "color": "#60a5fa",
+      "x": 320.0,
+      "y": 992.0,
+      "width": 128.0,
+      "height": 32.0
     },
     {
-      "height": 32,
-      "id": "platform_585e120e",
-      "type": "platform",
-      "width": 128,
-      "x": 608,
-      "y": 384
-    },
-    {
-      "height": 32,
       "id": "platform_2761583d",
       "type": "platform",
-      "width": 128,
-      "x": 512,
-      "y": 384
+      "color": "#60a5fa",
+      "x": 512.0,
+      "y": 992.0,
+      "width": 128.0,
+      "height": 32.0
     },
     {
-      "height": 32,
       "id": "platform_b484f47e",
       "type": "platform",
-      "width": 128,
-      "x": 832,
-      "y": 352
+      "color": "#60a5fa",
+      "x": 832.0,
+      "y": 992.0,
+      "width": 128.0,
+      "height": 32.0
     },
     {
-      "height": 64,
       "id": "spawn_5120a2d3",
       "type": "spawn",
-      "width": 32,
-      "x": 96,
-      "y": 352
+      "color": "#a3e635",
+      "x": 128.0,
+      "y": 928.0,
+      "width": 32.0,
+      "height": 64.0
     },
     {
-      "height": 32,
       "id": "spike_a8c1882c",
       "type": "spike",
-      "width": 32,
-      "x": 320,
-      "y": 352
+      "color": "#000000",
+      "x": 352.0,
+      "y": 960.0,
+      "width": 32.0,
+      "height": 32.0
     },
     {
-      "height": 32,
       "id": "spike_293b6a81",
       "type": "spike",
-      "width": 32,
-      "x": 576,
-      "y": 352
+      "color": "#fb7185",
+      "x": 576.0,
+      "y": 960.0,
+      "width": 32.0,
+      "height": 32.0
     },
     {
-      "height": 128,
       "id": "platform_a587521b",
       "type": "platform",
-      "width": 32,
-      "x": 992,
-      "y": 224
+      "color": "#60a5fa",
+      "x": 992.0,
+      "y": 800.0,
+      "width": 32.0,
+      "height": 128.0
     },
     {
-      "height": 128,
       "id": "platform_ceeede6e",
       "type": "platform",
-      "width": 32,
-      "x": 1024,
-      "y": 96
+      "color": "#60a5fa",
+      "x": 1024.0,
+      "y": 672.0,
+      "width": 32.0,
+      "height": 128.0
     },
     {
-      "height": 32,
       "id": "platform_c9e2e25b",
       "type": "platform",
-      "width": 128,
-      "x": 1472,
-      "y": 256
+      "color": "#60a5fa",
+      "x": 1472.0,
+      "y": 896.0,
+      "width": 128.0,
+      "height": 32.0
     },
     {
-      "height": 32,
       "id": "platform_c47d0c56",
       "type": "platform",
-      "width": 128,
-      "x": 1024,
-      "y": 416
+      "color": "#60a5fa",
+      "x": 1984.0,
+      "y": 1184.0,
+      "width": 128.0,
+      "height": 32.0
     },
     {
-      "height": 32,
       "id": "platform_f4217797",
       "type": "platform",
-      "width": 128,
-      "x": 1088,
-      "y": 352
+      "color": "#60a5fa",
+      "x": 1760.0,
+      "y": 1024.0,
+      "width": 128.0,
+      "height": 32.0
     },
     {
-      "height": 96,
       "id": "platform_42bdc3db",
       "type": "platform",
-      "width": 32,
-      "x": 1056,
-      "y": 0
+      "color": "#60a5fa",
+      "x": 1056.0,
+      "y": 576.0,
+      "width": 32.0,
+      "height": 96.0
     }
   ]
 }
