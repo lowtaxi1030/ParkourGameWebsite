@@ -12,6 +12,7 @@ let level = null;
 let player = null;
 let respawnPoint = null;
 let activeCheckpointId = null;
+let portalCooldown = 0;
 let cameraX = 0;
 let cameraY = 0;
 const CAMERA_SMOOTHING = 8;
@@ -24,6 +25,17 @@ function overlaps(a, b) {
         a.x + a.width > b.x &&
         a.y < b.y + b.height &&
         a.y + a.height > b.y;
+}
+
+function sweptBounds(previous, current) {
+    const x = Math.min(previous.x, current.x);
+    const y = Math.min(previous.y, current.y);
+    return {
+        x,
+        y,
+        width: Math.max(previous.x + current.width, current.x + current.width) - x,
+        height: Math.max(previous.y + current.height, current.y + current.height) - y,
+    };
 }
 
 function clampCamera(position, worldSize, viewSize) {
@@ -52,6 +64,7 @@ function updateCamera(delta) {
 
 function resetGame(message = "") {
     if (!level) return;
+    portalCooldown = 0;
     const spawn = level.objects.find((object) => object.type === "spawn");
     const spawnBounds = spawn ? getObjectBounds(spawn) : null;
     if (!respawnPoint) {
@@ -89,6 +102,8 @@ function draw() {
             spike: "#fb7185",
             spawn: "#a3e635",
             checkpoint: "#22d3ee",
+            portal_entry: "#22d3ee",
+            portal_exit: "#c084fc",
             goal: "#facc15",
         };
         const rotation = getObjectRotation(object);
@@ -118,6 +133,33 @@ function draw() {
             context.lineTo(poleX, -object.height * 0.06);
             context.closePath();
             context.fill();
+        } else if (object.type === "portal_entry" || object.type === "portal_exit") {
+            const radiusX = object.width * 0.4;
+            const radiusY = object.height * 0.46;
+            context.strokeStyle = object.color || defaultColors[object.type];
+            context.lineWidth = 5;
+            context.beginPath();
+            context.ellipse(0, 0, radiusX, radiusY, 0, 0, Math.PI * 2);
+            context.stroke();
+            context.globalAlpha = 0.55;
+            context.beginPath();
+            context.ellipse(0, 0, radiusX * 0.65, radiusY * 0.78, 0, 0, Math.PI * 2);
+            context.stroke();
+            context.globalAlpha = 1;
+            context.fillStyle = object.color || defaultColors[object.type];
+            if (object.type === "portal_entry") {
+                context.beginPath();
+                context.moveTo(-object.width * 0.18, 0);
+                context.lineTo(object.width * 0.18, 0);
+                context.lineTo(object.width * 0.04, -object.height * 0.12);
+                context.moveTo(object.width * 0.18, 0);
+                context.lineTo(object.width * 0.04, object.height * 0.12);
+                context.stroke();
+            } else {
+                context.beginPath();
+                context.arc(0, 0, Math.min(object.width, object.height) * 0.12, 0, Math.PI * 2);
+                context.fill();
+            }
         } else if (object.type === "spike") {
             context.fillStyle = object.color || defaultColors.spike;
             context.beginPath();
@@ -147,6 +189,7 @@ function draw() {
 
 function update(delta) {
     if (!player || completed) return;
+    portalCooldown = Math.max(0, portalCooldown - delta);
     const acceleration = 1800;
     const maxSpeed = level.settings.move_speed ?? 300;
     const friction = 0.82;
@@ -161,6 +204,7 @@ function update(delta) {
     player.vy += level.settings.gravity * delta;
     player.vy = Math.min(player.vy, 900);
 
+    const previousPosition = { x: player.x, y: player.y };
     player.x += player.vx * delta;
     for (const object of level.objects) {
         const bounds = getObjectBounds(object);
@@ -201,11 +245,40 @@ function update(delta) {
             status.textContent = "恭喜到達終點！";
         }
     }
+    if (completed) return;
 
     player.x = Math.max(0, Math.min(player.x, Math.max(0, level.settings.width - player.width)));
     if (player.y > level.settings.height + 200) {
         resetGame("掉出關卡！已從最近的紀錄點重新開始。");
         return;
+    }
+
+    if (portalCooldown === 0) {
+        const sweptPlayer = sweptBounds(previousPosition, player);
+        const entry = level.objects.find((object) =>
+            object.type === "portal_entry" && overlaps(sweptPlayer, getObjectBounds(object))
+        );
+        if (entry) {
+            const portalId = entry.portal_id || "1";
+            const exit = level.objects.find((object) =>
+                object.type === "portal_exit" && (object.portal_id || "1") === portalId
+            );
+            portalCooldown = 0.75;
+            if (!exit) {
+                status.textContent = `找不到 ID「${portalId}」的傳送門出口。`;
+            } else {
+                const exitBounds = getObjectBounds(exit);
+                player.x = exitBounds.x + (exitBounds.width - player.width) / 2;
+                player.y = exitBounds.y + exitBounds.height - player.height;
+                player.vx = 0;
+                player.vy = 0;
+                player.grounded = false;
+                cameraX = clampCamera(player.x - canvas.width * 0.35, level.settings.width, canvas.width);
+                cameraY = clampCamera(player.y - canvas.height * 0.58, level.settings.height, canvas.height);
+                status.textContent = `已傳送至 ID「${portalId}」的出口。`;
+                return;
+            }
+        }
     }
 
     updateCamera(delta);
@@ -317,6 +390,7 @@ async function initialize() {
         const spawnBounds = spawn ? getObjectBounds(spawn) : null;
         respawnPoint = { x: spawnBounds?.x ?? 64, y: spawnBounds?.y ?? 400 };
         activeCheckpointId = null;
+        portalCooldown = 0;
 
         resetGame();
         status.textContent = `關卡：${level.metadata.name}（物件：${level.objects.length} 個）`;

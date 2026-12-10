@@ -67,6 +67,7 @@ def validate_level(data):
 
     normalized_objects = []
     seen_ids = set()
+    seen_portal_exit_ids = set()
     for index, item in enumerate(objects):
         label = f"第 {index + 1} 個物件"
         if not isinstance(item, dict):
@@ -105,6 +106,10 @@ def validate_level(data):
             if not isinstance(portal_id, str) or not portal_id.strip() or len(portal_id.strip()) > 40:
                 raise ValueError(f"{label}的傳送門 ID 必須是 1 到 40 個字元。")
             portal_id = portal_id.strip()
+            if object_type == "portal_exit":
+                if portal_id in seen_portal_exit_ids:
+                    raise ValueError(f"傳送門出口 ID 重複：{portal_id}")
+                seen_portal_exit_ids.add(portal_id)
 
         color = item.get("color", DEFAULT_OBJECT_COLORS[object_type])
         if not isinstance(color, str) or not SAFE_COLOR.fullmatch(color):

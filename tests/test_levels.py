@@ -98,6 +98,79 @@ def test_checkpoint_object_is_saved_and_loaded(tmp_path):
     assert loaded["objects"][0]["rotation"] == 0
 
 
+def test_portal_ids_are_saved_trimmed_and_defaulted(tmp_path):
+    data = {
+        "metadata": {"name": "Portal Level"},
+        "settings": {"width": 640, "height": 480},
+        "objects": [
+            {
+                "id": "portal_in", "type": "portal_entry", "portal_id": "  cave-1  ",
+                "x": 100, "y": 100, "width": 32, "height": 64,
+            },
+            {
+                "id": "portal_out", "type": "portal_exit",
+                "x": 300, "y": 100, "width": 32, "height": 64,
+            },
+        ],
+    }
+
+    saved = save_level(tmp_path, data)
+    loaded = load_level(tmp_path, saved["id"])
+    assert [item["portal_id"] for item in loaded["objects"]] == ["cave-1", "1"]
+    assert loaded["objects"][0]["color"] == "#22d3ee"
+    assert loaded["objects"][1]["color"] == "#c084fc"
+
+
+def test_portal_id_rejects_empty_non_string_and_oversized_values(tmp_path):
+    data = {
+        "metadata": {"name": "Invalid Portal"},
+        "settings": {"width": 640, "height": 480},
+        "objects": [{
+            "id": "portal_in", "type": "portal_entry",
+            "x": 100, "y": 100, "width": 32, "height": 64,
+        }],
+    }
+    for portal_id in (" ", 12, "x" * 41):
+        data["objects"][0]["portal_id"] = portal_id
+        try:
+            save_level(tmp_path, data)
+            assert False, f"應拒絕無效的傳送門 ID：{portal_id!r}"
+        except ValueError as error:
+            assert "傳送門 ID" in str(error)
+
+
+def test_portal_exit_ids_must_be_unique_but_entry_ids_may_repeat(tmp_path):
+    data = {
+        "metadata": {"name": "Portal IDs"},
+        "settings": {"width": 640, "height": 480},
+        "objects": [
+            {
+                "id": "entry_a", "type": "portal_entry", "portal_id": "cave",
+                "x": 40, "y": 100, "width": 32, "height": 64,
+            },
+            {
+                "id": "entry_b", "type": "portal_entry", "portal_id": "cave",
+                "x": 100, "y": 100, "width": 32, "height": 64,
+            },
+            {
+                "id": "exit_a", "type": "portal_exit", "portal_id": "cave",
+                "x": 200, "y": 100, "width": 32, "height": 64,
+            },
+        ],
+    }
+
+    saved = save_level(tmp_path, data)
+    assert len(saved["objects"]) == 3
+
+    duplicate_exit = dict(data["objects"][2], id="exit_b", x=300)
+    data["objects"].append(duplicate_exit)
+    try:
+        save_level(tmp_path, data)
+        assert False, "應拒絕重複的傳送門出口 ID"
+    except ValueError as error:
+        assert "傳送門出口 ID 重複" in str(error)
+
+
 def test_platform_rotation_is_saved_and_rotated_bounds_are_validated(tmp_path):
     data = {
         "metadata": {"name": "Rotated Platform"},

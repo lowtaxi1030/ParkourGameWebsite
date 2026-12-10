@@ -150,6 +150,15 @@ function createObjectId(type) {
     return `${type}_${randomPart}`;
 }
 
+function getNextPortalExitId() {
+    const usedIds = new Set(editorState.level.objects
+        .filter((object) => object.type === "portal_exit")
+        .map((object) => object.portal_id || "1"));
+    let candidate = 1;
+    while (usedIds.has(String(candidate))) candidate += 1;
+    return String(candidate);
+}
+
 function copySelectedObject() {
     const object = getSelectedObject();
     if (!object) {
@@ -169,6 +178,7 @@ function pasteCopiedObject() {
     const offset = editorState.snapToGrid ? editorState.gridSize : 32;
     const object = cloneObject(copiedObject);
     object.id = createObjectId(object.type);
+    if (object.type === "portal_exit") object.portal_id = getNextPortalExitId();
     object.x = Math.max(0, Math.min(
         copiedObject.x + offset,
         editorState.level.settings.width - object.width
@@ -217,7 +227,8 @@ function createObject(type, x, y) {
         type,
         color: DEFAULT_OBJECT_COLORS[type] || "#ffffff",
         rotation: 0,
-        ...(type === "portal_entry" || type === "portal_exit" ? { portal_id: "1" } : {}),
+        ...(type === "portal_entry" ? { portal_id: "1" } : {}),
+        ...(type === "portal_exit" ? { portal_id: getNextPortalExitId() } : {}),
         x: Math.max(0, Math.min(x, editorState.level.settings.width - size.width)),
         y: Math.max(0, Math.min(y, editorState.level.settings.height - size.height)),
         ...size,
@@ -362,6 +373,7 @@ function validateImportedLevel(level) {
         throw new Error("關卡設定超出允許範圍。");
     }
     const ids = new Set();
+    const portalExitIds = new Set();
     for (const object of level.objects) {
         if (!object || typeof object !== "object" ||
             !["platform", "spike", "spawn", "checkpoint", "portal_entry", "portal_exit", "goal"].includes(object.type)) {
@@ -376,11 +388,20 @@ function validateImportedLevel(level) {
         }
         object.color = object.color || DEFAULT_OBJECT_COLORS[object.type];
         if (object.type === "portal_entry" || object.type === "portal_exit") {
-            const portalId = typeof object.portal_id === "string" ? object.portal_id.trim() : "1";
+            if (object.portal_id !== undefined && typeof object.portal_id !== "string") {
+                throw new Error(`傳送門 ${object.id} 的 ID 必須是文字。`);
+            }
+            const portalId = (object.portal_id ?? "1").trim();
             if (!portalId || portalId.length > 40) {
                 throw new Error(`傳送門 ${object.id} 的 ID 必須是 1 到 40 個字元。`);
             }
             object.portal_id = portalId;
+            if (object.type === "portal_exit") {
+                if (portalExitIds.has(portalId)) {
+                    throw new Error(`傳送門出口 ID「${portalId}」重複，請使用不同的 ID。`);
+                }
+                portalExitIds.add(portalId);
+            }
         }
         object.rotation = getObjectRotation(object);
         delete object.flipped;
@@ -818,6 +839,12 @@ applyPropertiesButton.addEventListener("click", () => {
     if ((object.type === "portal_entry" || object.type === "portal_exit") &&
         (!portalId || portalId.length > 40)) {
         status.textContent = "傳送門連結 ID 必須是 1 到 40 個字元。";
+        return;
+    }
+    if (object.type === "portal_exit" && editorState.level.objects.some((other) =>
+        other.type === "portal_exit" && other.id !== object.id && (other.portal_id || "1") === portalId
+    )) {
+        status.textContent = `已有另一個傳送門出口使用 ID「${portalId}」，請使用不同的 ID。`;
         return;
     }
     recordChange();
