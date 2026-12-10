@@ -10,6 +10,7 @@
     --editor-orange: #fbad68;
     width: 100%;
 }
+.editor-page [hidden] { display: none !important; }
 .page-content:has(.editor-page) { width: min(1440px, 94vw); margin-top: 30px; }
 .editor-topbar { display: flex; flex-direction: column; gap: 18px; margin-bottom: 18px; }
 .editor-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; }

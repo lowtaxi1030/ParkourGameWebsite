@@ -1,4 +1,6 @@
 
+import { getObjectBounds, getObjectRotation } from "../shared/object_geometry.js";
+
 export function drawEditor(canvas, state) {
     const context = canvas.getContext("2d");
     const width = canvas.width;
@@ -44,62 +46,87 @@ export function drawEditor(canvas, state) {
             spike: "#fb7185",
             spawn: "#a3e635",
             checkpoint: "#22d3ee",
+            portal_entry: "#22d3ee",
+            portal_exit: "#c084fc",
             goal: "#facc15",
         };
+        const rotation = getObjectRotation(object);
+        const bounds = getObjectBounds(object);
+        const centerX = bounds.x + bounds.width / 2;
+        const centerY = bounds.y + bounds.height / 2;
         context.fillStyle = object.color || defaultColors[object.type] || "#ffffff";
+        context.save();
+        context.translate(centerX, centerY);
+        context.rotate(rotation * Math.PI / 180);
         if (object.type === "checkpoint") {
-            const poleX = object.x + object.width * 0.28;
-            context.save();
+            const poleX = -object.width * 0.22;
             context.strokeStyle = object.color || defaultColors.checkpoint;
             context.fillStyle = object.color || defaultColors.checkpoint;
             context.lineWidth = Math.max(2, 4 / state.camera.zoom);
             context.beginPath();
-            context.moveTo(poleX - object.width * 0.18, object.y + object.height);
-            context.lineTo(poleX + object.width * 0.18, object.y + object.height);
-            context.moveTo(poleX, object.y + object.height);
-            context.lineTo(poleX, object.y + object.height * 0.1);
+            context.moveTo(poleX - object.width * 0.18, object.height / 2);
+            context.lineTo(poleX + object.width * 0.18, object.height / 2);
+            context.moveTo(poleX, object.height / 2);
+            context.lineTo(poleX, -object.height * 0.4);
             context.stroke();
             context.beginPath();
-            context.moveTo(poleX, object.y + object.height * 0.12);
-            context.lineTo(object.x + object.width * 0.92, object.y + object.height * 0.24);
-            context.lineTo(poleX, object.y + object.height * 0.44);
+            context.moveTo(poleX, -object.height * 0.38);
+            context.lineTo(object.width * 0.42, -object.height * 0.26);
+            context.lineTo(poleX, -object.height * 0.06);
             context.closePath();
             context.fill();
-            context.restore();
-        } else if (object.type === "spike") {
-            const centerX = object.x + object.width / 2;
-            const centerY = object.y + object.height / 2;
-            const rotation = ((Number(object.rotation ?? (object.flipped ? 180 : 0)) % 360) + 360) % 360;
-            const sideways = rotation === 90 || rotation === 270;
-            const triangleWidth = sideways ? object.height : object.width;
-            const triangleHeight = sideways ? object.width : object.height;
-            context.save();
-            context.translate(centerX, centerY);
-            context.rotate(rotation * Math.PI / 180);
+        } else if (object.type === "portal_entry" || object.type === "portal_exit") {
+            const radiusX = object.width * 0.4;
+            const radiusY = object.height * 0.46;
+            context.strokeStyle = object.color || defaultColors[object.type];
+            context.lineWidth = Math.max(3, 5 / state.camera.zoom);
             context.beginPath();
-            context.moveTo(-triangleWidth / 2, triangleHeight / 2);
-            context.lineTo(0, -triangleHeight / 2);
-            context.lineTo(triangleWidth / 2, triangleHeight / 2);
+            context.ellipse(0, 0, radiusX, radiusY, 0, 0, Math.PI * 2);
+            context.stroke();
+            context.globalAlpha = 0.55;
+            context.beginPath();
+            context.ellipse(0, 0, radiusX * 0.65, radiusY * 0.78, 0, 0, Math.PI * 2);
+            context.stroke();
+            context.globalAlpha = 1;
+            context.fillStyle = object.color || defaultColors[object.type];
+            if (object.type === "portal_entry") {
+                context.beginPath();
+                context.moveTo(-object.width * 0.18, 0);
+                context.lineTo(object.width * 0.18, 0);
+                context.lineTo(object.width * 0.04, -object.height * 0.12);
+                context.moveTo(object.width * 0.18, 0);
+                context.lineTo(object.width * 0.04, object.height * 0.12);
+                context.stroke();
+            } else {
+                context.beginPath();
+                context.arc(0, 0, Math.min(object.width, object.height) * 0.12, 0, Math.PI * 2);
+                context.fill();
+            }
+        } else if (object.type === "spike") {
+            context.beginPath();
+            context.moveTo(-object.width / 2, object.height / 2);
+            context.lineTo(0, -object.height / 2);
+            context.lineTo(object.width / 2, object.height / 2);
             context.closePath();
             context.fill();
-            context.restore();
         } else {
-            context.fillRect(object.x, object.y, object.width, object.height);
+            context.fillRect(-object.width / 2, -object.height / 2, object.width, object.height);
         }
+        context.restore();
         if (selected) {
             context.strokeStyle = "#ffffff";
             context.lineWidth = 3;
-            context.strokeRect(object.x + 1, object.y + 1, object.width - 2, object.height - 2);
+            context.strokeRect(bounds.x + 1, bounds.y + 1, bounds.width - 2, bounds.height - 2);
             context.fillStyle = "#ffffff";
             const handles = [
-                [object.x, object.y],
-                [object.x + object.width / 2, object.y],
-                [object.x + object.width, object.y],
-                [object.x, object.y + object.height / 2],
-                [object.x + object.width, object.y + object.height / 2],
-                [object.x, object.y + object.height],
-                [object.x + object.width / 2, object.y + object.height],
-                [object.x + object.width, object.y + object.height],
+                [bounds.x, bounds.y],
+                [bounds.x + bounds.width / 2, bounds.y],
+                [bounds.x + bounds.width, bounds.y],
+                [bounds.x, bounds.y + bounds.height / 2],
+                [bounds.x + bounds.width, bounds.y + bounds.height / 2],
+                [bounds.x, bounds.y + bounds.height],
+                [bounds.x + bounds.width / 2, bounds.y + bounds.height],
+                [bounds.x + bounds.width, bounds.y + bounds.height],
             ];
             for (const [x, y] of handles) {
                 const handleSize = 12 / state.camera.zoom;
@@ -108,6 +135,28 @@ export function drawEditor(canvas, state) {
                 context.lineWidth = 2 / state.camera.zoom;
                 context.strokeRect(x - handleSize / 2, y - handleSize / 2, handleSize, handleSize);
             }
+            const zoom = state.camera.zoom;
+            const radius = 12 / zoom;
+            const handleX = bounds.x + bounds.width + 22 / zoom;
+            const handleY = bounds.y + bounds.height / 2;
+            context.beginPath();
+            context.moveTo(bounds.x + bounds.width, handleY);
+            context.lineTo(handleX - radius, handleY);
+            context.strokeStyle = "#54d6e8";
+            context.lineWidth = 2 / zoom;
+            context.stroke();
+            context.beginPath();
+            context.arc(handleX, handleY, radius, 0, Math.PI * 2);
+            context.fillStyle = "#174653";
+            context.fill();
+            context.strokeStyle = "#54d6e8";
+            context.lineWidth = 2 / zoom;
+            context.stroke();
+            context.fillStyle = "#8df1ff";
+            context.font = `${16 / zoom}px system-ui`;
+            context.textAlign = "center";
+            context.textBaseline = "middle";
+            context.fillText("↻", handleX, handleY);
         }
     }
     context.restore();

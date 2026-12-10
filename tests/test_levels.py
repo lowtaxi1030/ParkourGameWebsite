@@ -95,6 +95,28 @@ def test_checkpoint_object_is_saved_and_loaded(tmp_path):
     loaded = load_level(tmp_path, saved["id"])
     assert loaded["objects"][0]["type"] == "checkpoint"
     assert loaded["objects"][0]["color"] == "#22d3ee"
+    assert loaded["objects"][0]["rotation"] == 0
+
+
+def test_platform_rotation_is_saved_and_rotated_bounds_are_validated(tmp_path):
+    data = {
+        "metadata": {"name": "Rotated Platform"},
+        "settings": {"width": 640, "height": 480},
+        "objects": [{
+            "id": "platform_rotated", "type": "platform", "x": 576, "y": 100,
+            "width": 32, "height": 64, "rotation": 90,
+        }],
+    }
+    saved = save_level(tmp_path, data)
+    loaded = load_level(tmp_path, saved["id"])
+    assert loaded["objects"][0]["rotation"] == 90
+
+    data["objects"][0]["x"] = 600
+    try:
+        save_level(tmp_path, data)
+        assert False, "應依旋轉後的外框拒絕超出關卡的物件"
+    except ValueError as error:
+        assert "超出關卡範圍" in str(error)
 
 
 def test_legacy_flipped_spike_is_migrated_to_rotation(tmp_path):

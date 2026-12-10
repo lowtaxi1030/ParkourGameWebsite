@@ -8,7 +8,7 @@
   },
   "settings": {
     "width": 3200,
-    "height": 1500,
+    "height": 2200,
     "tile_size": 32,
     "gravity": 1800.0,
     "move_speed": 300.0,
@@ -22,16 +22,18 @@
       "x": 96.0,
       "y": 640.0,
       "width": 128.0,
-      "height": 32.0
+      "height": 32.0,
+      "rotation": 0
     },
     {
       "id": "spawn_f3bd7abb",
       "type": "spawn",
       "color": "#a3e635",
-      "x": 96.0,
+      "x": 128.0,
       "y": 576.0,
       "width": 32.0,
-      "height": 64.0
+      "height": 64.0,
+      "rotation": 0
     },
     {
       "id": "goal_32d1dc3a",
@@ -40,7 +42,8 @@
       "x": 2848.0,
       "y": 352.0,
       "width": 32.0,
-      "height": 64.0
+      "height": 64.0,
+      "rotation": 0
     },
     {
       "id": "platform_752395b8",
@@ -49,7 +52,8 @@
       "x": 352.0,
       "y": 736.0,
       "width": 128.0,
-      "height": 32.0
+      "height": 32.0,
+      "rotation": 0
     },
     {
       "id": "platform_acc36f31",
@@ -58,7 +62,8 @@
       "x": 64.0,
       "y": 480.0,
       "width": 32.0,
-      "height": 192.0
+      "height": 192.0,
+      "rotation": 0
     },
     {
       "id": "platform_ff50d333",
@@ -67,7 +72,8 @@
       "x": 96.0,
       "y": 864.0,
       "width": 128.0,
-      "height": 32.0
+      "height": 32.0,
+      "rotation": 0
     },
     {
       "id": "spike_cded3219",
@@ -96,7 +102,8 @@
       "x": 352.0,
       "y": 832.0,
       "width": 64.0,
-      "height": 32.0
+      "height": 32.0,
+      "rotation": 0
     },
     {
       "id": "platform_54fad52c",
@@ -105,7 +112,8 @@
       "x": 416.0,
       "y": 864.0,
       "width": 64.0,
-      "height": 32.0
+      "height": 32.0,
+      "rotation": 0
     },
     {
       "id": "platform_5f4d0b6f",
@@ -114,7 +122,8 @@
       "x": 480.0,
       "y": 1280.0,
       "width": 64.0,
-      "height": 32.0
+      "height": 32.0,
+      "rotation": 0
     },
     {
       "id": "platform_d4987e9b",
@@ -123,7 +132,8 @@
       "x": 672.0,
       "y": 1280.0,
       "width": 608.0,
-      "height": 32.0
+      "height": 32.0,
+      "rotation": 0
     },
     {
       "id": "spike_216c41e0",
@@ -202,7 +212,8 @@
       "x": 1240.0,
       "y": 1216.0,
       "width": 8.0,
-      "height": 32.0
+      "height": 32.0,
+      "rotation": 0
     },
     {
       "id": "platform_f754a542",
@@ -211,7 +222,8 @@
       "x": 1184.0,
       "y": 1152.0,
       "width": 8.0,
-      "height": 32.0
+      "height": 32.0,
+      "rotation": 0
     },
     {
       "id": "platform_3d6b84ae",
@@ -220,7 +232,8 @@
       "x": 1240.0,
       "y": 1088.0,
       "width": 8.0,
-      "height": 32.0
+      "height": 32.0,
+      "rotation": 0
     },
     {
       "id": "platform_3c81dfa1",
@@ -229,7 +242,8 @@
       "x": 1184.0,
       "y": 1024.0,
       "width": 8.0,
-      "height": 32.0
+      "height": 32.0,
+      "rotation": 0
     },
     {
       "id": "platform_224ca8ff",
@@ -238,7 +252,8 @@
       "x": 1344.0,
       "y": 1216.0,
       "width": 32.0,
-      "height": 32.0
+      "height": 32.0,
+      "rotation": 0
     },
     {
       "id": "platform_e366c4f7",
@@ -247,17 +262,558 @@
       "x": 480.0,
       "y": 576.0,
       "width": 32.0,
-      "height": 192.0
+      "height": 192.0,
+      "rotation": 0
     },
     {
       "id": "spike_3adbd4d5",
       "type": "spike",
       "color": "#ff0026",
-      "x": 224.0,
-      "y": 640.0,
-      "width": 8.0,
+      "x": 212.0,
+      "y": 652.0,
+      "width": 32.0,
+      "height": 8.0,
+      "rotation": 90
+    },
+    {
+      "id": "platform_e9916343",
+      "type": "platform",
+      "color": "#ffa200",
+      "x": 1408.0,
+      "y": 1248.0,
+      "width": 32.0,
+      "height": 32.0,
+      "rotation": 0
+    },
+    {
+      "id": "platform_69c3a63a",
+      "type": "platform",
+      "color": "#ffa200",
+      "x": 1536.0,
+      "y": 1312.0,
+      "width": 32.0,
+      "height": 32.0,
+      "rotation": 0
+    },
+    {
+      "id": "platform_37c45eb4",
+      "type": "platform",
+      "color": "#ffff00",
+      "x": 1728.0,
+      "y": 1408.0,
+      "width": 160.0,
+      "height": 32.0,
+      "rotation": 0
+    },
+    {
+      "id": "spike_c7657c5e",
+      "type": "spike",
+      "color": "#ff0026",
+      "x": 1728.0,
+      "y": 1376.0,
+      "width": 32.0,
+      "height": 32.0,
+      "rotation": 0
+    },
+    {
+      "id": "platform_9f2a02e2",
+      "type": "platform",
+      "color": "#ffff00",
+      "x": 1888.0,
+      "y": 1280.0,
+      "width": 160.0,
+      "height": 32.0,
+      "rotation": 0
+    },
+    {
+      "id": "spike_e8f852df",
+      "type": "spike",
+      "color": "#ff0026",
+      "x": 1856.0,
+      "y": 1280.0,
+      "width": 32.0,
+      "height": 32.0,
+      "rotation": 270
+    },
+    {
+      "id": "platform_046dc352",
+      "type": "platform",
+      "color": "#ffff00",
+      "x": 1824.0,
+      "y": 1792.0,
+      "width": 96.0,
+      "height": 32.0,
+      "rotation": 0
+    },
+    {
+      "id": "spike_c5740cf8",
+      "type": "spike",
+      "color": "#ff0026",
+      "x": 1248.0,
+      "y": 1408.0,
+      "width": 32.0,
+      "height": 32.0,
+      "rotation": 0
+    },
+    {
+      "id": "spike_ade96807",
+      "type": "spike",
+      "color": "#ff0026",
+      "x": 1280.0,
+      "y": 1408.0,
+      "width": 32.0,
+      "height": 32.0,
+      "rotation": 0
+    },
+    {
+      "id": "spike_b0e3ad3c",
+      "type": "spike",
+      "color": "#ff0026",
+      "x": 1312.0,
+      "y": 1408.0,
+      "width": 32.0,
+      "height": 32.0,
+      "rotation": 0
+    },
+    {
+      "id": "spike_5b2ac431",
+      "type": "spike",
+      "color": "#ff0026",
+      "x": 1344.0,
+      "y": 1408.0,
+      "width": 32.0,
+      "height": 32.0,
+      "rotation": 0
+    },
+    {
+      "id": "spike_7076b2e3",
+      "type": "spike",
+      "color": "#ff0026",
+      "x": 1376.0,
+      "y": 1408.0,
+      "width": 32.0,
+      "height": 32.0,
+      "rotation": 0
+    },
+    {
+      "id": "spike_5c056317",
+      "type": "spike",
+      "color": "#ff0026",
+      "x": 1408.0,
+      "y": 1408.0,
+      "width": 32.0,
+      "height": 32.0,
+      "rotation": 0
+    },
+    {
+      "id": "spike_11aa0318",
+      "type": "spike",
+      "color": "#ff0026",
+      "x": 1440.0,
+      "y": 1408.0,
+      "width": 32.0,
+      "height": 32.0,
+      "rotation": 0
+    },
+    {
+      "id": "spike_a6e92a81",
+      "type": "spike",
+      "color": "#ff0026",
+      "x": 1472.0,
+      "y": 1408.0,
+      "width": 32.0,
+      "height": 32.0,
+      "rotation": 0
+    },
+    {
+      "id": "spike_1cc8f2ae",
+      "type": "spike",
+      "color": "#ff0026",
+      "x": 1504.0,
+      "y": 1408.0,
+      "width": 32.0,
+      "height": 32.0,
+      "rotation": 0
+    },
+    {
+      "id": "spike_745e1af2",
+      "type": "spike",
+      "color": "#ff0026",
+      "x": 1536.0,
+      "y": 1408.0,
+      "width": 32.0,
+      "height": 32.0,
+      "rotation": 0
+    },
+    {
+      "id": "spike_ab15e64b",
+      "type": "spike",
+      "color": "#ff0026",
+      "x": 1568.0,
+      "y": 1408.0,
+      "width": 32.0,
+      "height": 32.0,
+      "rotation": 0
+    },
+    {
+      "id": "spike_a28f2152",
+      "type": "spike",
+      "color": "#ff0026",
+      "x": 1600.0,
+      "y": 1408.0,
+      "width": 32.0,
+      "height": 32.0,
+      "rotation": 0
+    },
+    {
+      "id": "spike_877dd3a5",
+      "type": "spike",
+      "color": "#ff0026",
+      "x": 1632.0,
+      "y": 1408.0,
+      "width": 32.0,
+      "height": 32.0,
+      "rotation": 0
+    },
+    {
+      "id": "spike_65470f26",
+      "type": "spike",
+      "color": "#ff0026",
+      "x": 1664.0,
+      "y": 1408.0,
+      "width": 32.0,
+      "height": 32.0,
+      "rotation": 0
+    },
+    {
+      "id": "spike_419174a0",
+      "type": "spike",
+      "color": "#ff0026",
+      "x": 1696.0,
+      "y": 1408.0,
+      "width": 32.0,
+      "height": 32.0,
+      "rotation": 0
+    },
+    {
+      "id": "platform_61f583e0",
+      "type": "platform",
+      "color": "#ffff00",
+      "x": 1696.0,
+      "y": 1792.0,
+      "width": 96.0,
+      "height": 32.0,
+      "rotation": 0
+    },
+    {
+      "id": "platform_aeba748d",
+      "type": "platform",
+      "color": "#ffff00",
+      "x": 1568.0,
+      "y": 1760.0,
+      "width": 96.0,
+      "height": 32.0,
+      "rotation": 0
+    },
+    {
+      "id": "platform_da0cc739",
+      "type": "platform",
+      "color": "#ffff00",
+      "x": 1472.0,
+      "y": 1632.0,
+      "width": 32.0,
+      "height": 96.0,
+      "rotation": 0
+    },
+    {
+      "id": "spike_5d8b9e3a",
+      "type": "spike",
+      "color": "#ff0026",
+      "x": 1504.0,
+      "y": 1696.0,
+      "width": 32.0,
       "height": 32.0,
       "rotation": 90
+    },
+    {
+      "id": "spike_fdeb52b2",
+      "type": "spike",
+      "color": "#ff0026",
+      "x": 1504.0,
+      "y": 1664.0,
+      "width": 32.0,
+      "height": 32.0,
+      "rotation": 90
+    },
+    {
+      "id": "spike_65ad760c",
+      "type": "spike",
+      "color": "#ff0026",
+      "x": 1472.0,
+      "y": 1624.0,
+      "width": 32.0,
+      "height": 8.0,
+      "rotation": 0
+    },
+    {
+      "id": "platform_b1a97897",
+      "type": "platform",
+      "color": "#ffff00",
+      "x": 1664.0,
+      "y": 2048.0,
+      "width": 32.0,
+      "height": 32.0,
+      "rotation": 0
+    },
+    {
+      "id": "platform_437e2d12",
+      "type": "platform",
+      "color": "#ffff00",
+      "x": 1824.0,
+      "y": 2048.0,
+      "width": 32.0,
+      "height": 32.0,
+      "rotation": 0
+    },
+    {
+      "id": "platform_2d2acfa6",
+      "type": "platform",
+      "color": "#ffff00",
+      "x": 1984.0,
+      "y": 2048.0,
+      "width": 32.0,
+      "height": 32.0,
+      "rotation": 0
+    },
+    {
+      "id": "spike_49317837",
+      "type": "spike",
+      "color": "#ff0026",
+      "x": 1920.0,
+      "y": 1792.0,
+      "width": 32.0,
+      "height": 32.0,
+      "rotation": 0
+    },
+    {
+      "id": "spike_3690cd8a",
+      "type": "spike",
+      "color": "#ff0026",
+      "x": 1952.0,
+      "y": 1792.0,
+      "width": 32.0,
+      "height": 32.0,
+      "rotation": 0
+    },
+    {
+      "id": "spike_797dda69",
+      "type": "spike",
+      "color": "#ff0026",
+      "x": 1984.0,
+      "y": 1728.0,
+      "width": 32.0,
+      "height": 96.0,
+      "rotation": 0
+    },
+    {
+      "id": "spike_2de46f7a",
+      "type": "spike",
+      "color": "#ff0026",
+      "x": 2016.0,
+      "y": 1632.0,
+      "width": 32.0,
+      "height": 192.0,
+      "rotation": 0
+    },
+    {
+      "id": "spike_8e2be9fe",
+      "type": "spike",
+      "color": "#ff0026",
+      "x": 2048.0,
+      "y": 1536.0,
+      "width": 32.0,
+      "height": 288.0,
+      "rotation": 0
+    },
+    {
+      "id": "platform_8ddcd2fc",
+      "type": "platform",
+      "color": "#ffff00",
+      "x": 2112.0,
+      "y": 2080.0,
+      "width": 128.0,
+      "height": 32.0,
+      "rotation": 0
+    },
+    {
+      "id": "platform_7ad85b2e",
+      "type": "platform",
+      "color": "#ffff00",
+      "x": 2016.0,
+      "y": 1088.0,
+      "width": 32.0,
+      "height": 192.0,
+      "rotation": 0
+    },
+    {
+      "id": "platform_c4d85fcd",
+      "type": "platform",
+      "color": "#ffff00",
+      "x": 2432.0,
+      "y": 2016.0,
+      "width": 128.0,
+      "height": 32.0,
+      "rotation": 0
+    },
+    {
+      "id": "platform_21f18bb4",
+      "type": "platform",
+      "color": "#ffff00",
+      "x": 2560.0,
+      "y": 1888.0,
+      "width": 32.0,
+      "height": 128.0,
+      "rotation": 0
+    },
+    {
+      "id": "platform_a8c55a69",
+      "type": "platform",
+      "color": "#ffff00",
+      "x": 2592.0,
+      "y": 1760.0,
+      "width": 32.0,
+      "height": 128.0,
+      "rotation": 0
+    },
+    {
+      "id": "platform_d65e7f26",
+      "type": "platform",
+      "color": "#ffff00",
+      "x": 2624.0,
+      "y": 1632.0,
+      "width": 32.0,
+      "height": 128.0,
+      "rotation": 0
+    },
+    {
+      "id": "platform_672486cd",
+      "type": "platform",
+      "color": "#ffff00",
+      "x": 2496.0,
+      "y": 1504.0,
+      "width": 32.0,
+      "height": 128.0,
+      "rotation": 0
+    },
+    {
+      "id": "platform_00919476",
+      "type": "platform",
+      "color": "#ffff00",
+      "x": 2688.0,
+      "y": 1440.0,
+      "width": 32.0,
+      "height": 128.0,
+      "rotation": 0
+    },
+    {
+      "id": "checkpoint_6fd20211",
+      "type": "checkpoint",
+      "color": "#22d3ee",
+      "x": 1760.0,
+      "y": 1344.0,
+      "width": 32.0,
+      "height": 64.0,
+      "rotation": 0
+    },
+    {
+      "id": "platform_ca69b941",
+      "type": "platform",
+      "color": "#ffff00",
+      "x": 2752.0,
+      "y": 1312.0,
+      "width": 32.0,
+      "height": 128.0,
+      "rotation": 0
+    },
+    {
+      "id": "spike_5c10c4ee",
+      "type": "spike",
+      "color": "#ff0026",
+      "x": 2720.0,
+      "y": 1408.0,
+      "width": 32.0,
+      "height": 32.0,
+      "rotation": 0
+    },
+    {
+      "id": "platform_acd43022",
+      "type": "platform",
+      "color": "#ffff00",
+      "x": 2720.0,
+      "y": 1440.0,
+      "width": 64.0,
+      "height": 32.0,
+      "rotation": 0
+    },
+    {
+      "id": "platform_ef9e4df0",
+      "type": "platform",
+      "color": "#ffff00",
+      "x": 2880.0,
+      "y": 1280.0,
+      "width": 32.0,
+      "height": 32.0,
+      "rotation": 0
+    },
+    {
+      "id": "platform_084fed76",
+      "type": "platform",
+      "color": "#ffff00",
+      "x": 2944.0,
+      "y": 1216.0,
+      "width": 32.0,
+      "height": 32.0,
+      "rotation": 0
+    },
+    {
+      "id": "platform_0067aa64",
+      "type": "platform",
+      "color": "#ffff00",
+      "x": 2784.0,
+      "y": 1152.0,
+      "width": 32.0,
+      "height": 32.0,
+      "rotation": 0
+    },
+    {
+      "id": "platform_3fc73b40",
+      "type": "platform",
+      "color": "#ffff00",
+      "x": 2592.0,
+      "y": 1088.0,
+      "width": 96.0,
+      "height": 32.0,
+      "rotation": 0
+    },
+    {
+      "id": "platform_94fac904",
+      "type": "platform",
+      "color": "#ffff00",
+      "x": 2272.0,
+      "y": 1088.0,
+      "width": 96.0,
+      "height": 32.0,
+      "rotation": 0
+    },
+    {
+      "id": "platform_b68505c9",
+      "type": "platform",
+      "color": "#ffff00",
+      "x": 1856.0,
+      "y": 1152.0,
+      "width": 32.0,
+      "height": 32.0,
+      "rotation": 0
     }
   ]
 }

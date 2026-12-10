@@ -3,6 +3,7 @@ import { getLevel, saveLevel } from "../api.js";
 import { drawEditor } from "./editor_renderer.js";
 import { getScreenPoint, panCamera, screenToWorld, zoomAt } from "./editor_camera.js";
 import { applySnapping } from "./grid/snapping.js";
+import { getObjectBounds, getObjectRotation, setObjectBoundsPosition } from "../shared/object_geometry.js";
 
 const canvas = document.querySelector("#editor-canvas");
 const showGridInput = document.querySelector("#show-grid");
@@ -44,8 +45,8 @@ const levelSettingInputs = {
 const applyLevelSettingsButton = document.querySelector("#apply-level-settings");
 const propertyColorInput = document.querySelector("#property-color");
 const propertyColorValue = document.querySelector("#property-color-value");
-const propertySpikeRotationWrap = document.querySelector("#property-spike-rotation-wrap");
-const propertySpikeRotationInput = document.querySelector("#property-spike-rotation");
+const propertyPortalIdWrap = document.querySelector("#property-portal-id-wrap");
+const propertyPortalIdInput = document.querySelector("#property-portal-id");
 
 const editorState = {
     level: createEmptyLevel(),
@@ -68,6 +69,27 @@ let copiedObject = null;
 
 const HANDLE_SIZE = 12;
 const MIN_OBJECT_SIZE = 8;
+const ROTATION_HANDLE_OFFSET = 22;
+const ROTATION_HANDLE_RADIUS = 12;
+
+function getRotationHandle(object) {
+    if (!object) return null;
+    const bounds = getObjectBounds(object);
+    return {
+        x: bounds.x + bounds.width + ROTATION_HANDLE_OFFSET / editorState.camera.zoom,
+        y: bounds.y + bounds.height / 2,
+    };
+}
+
+function hitRotationHandle(point) {
+    const object = getSelectedObject();
+    const handle = getRotationHandle(object);
+    if (!handle) return null;
+    const radius = ROTATION_HANDLE_RADIUS / editorState.camera.zoom;
+    return Math.hypot(point.x - handle.x, point.y - handle.y) <= radius
+        ? object
+        : null;
+}
 
 function getResizeHandle(point) {
     if (editorState.selectedObjectIds.length !== 1) return null;
@@ -77,15 +99,16 @@ function getResizeHandle(point) {
     if (!object) return null;
 
     const half = HANDLE_SIZE / (2 * editorState.camera.zoom);
+    const bounds = getObjectBounds(object);
     const handles = {
-        nw: { x: object.x, y: object.y },
-        ne: { x: object.x + object.width, y: object.y },
-        sw: { x: object.x, y: object.y + object.height },
-        se: { x: object.x + object.width, y: object.y + object.height },
-        n: { x: object.x + object.width / 2, y: object.y },
-        s: { x: object.x + object.width / 2, y: object.y + object.height },
-        w: { x: object.x, y: object.y + object.height / 2 },
-        e: { x: object.x + object.width, y: object.y + object.height / 2 },
+        nw: { x: bounds.x, y: bounds.y },
+        ne: { x: bounds.x + bounds.width, y: bounds.y },
+        sw: { x: bounds.x, y: bounds.y + bounds.height },
+        se: { x: bounds.x + bounds.width, y: bounds.y + bounds.height },
+        n: { x: bounds.x + bounds.width / 2, y: bounds.y },
+        s: { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height },
+        w: { x: bounds.x, y: bounds.y + bounds.height / 2 },
+        e: { x: bounds.x + bounds.width, y: bounds.y + bounds.height / 2 },
     };
 
     for (const [name, position] of Object.entries(handles)) {
@@ -168,7 +191,9 @@ function getObjectSize(type) {
     const widthLimit = editorState.level.settings.width;
     const heightLimit = editorState.level.settings.height;
     let width = type === "platform" ? tileSize * 4 : tileSize;
-    let height = ["spawn", "checkpoint", "goal"].includes(type) ? tileSize * 2 : tileSize;
+    let height = ["spawn", "checkpoint", "portal_entry", "portal_exit", "goal"].includes(type)
+        ? tileSize * 2
+        : tileSize;
     return {
         width: Math.min(width, widthLimit),
         height: Math.min(height, heightLimit),
@@ -180,6 +205,8 @@ const DEFAULT_OBJECT_COLORS = {
     spike: "#fb7185",
     spawn: "#a3e635",
     checkpoint: "#22d3ee",
+    portal_entry: "#22d3ee",
+    portal_exit: "#c084fc",
     goal: "#facc15",
 };
 
@@ -189,7 +216,8 @@ function createObject(type, x, y) {
         id: createObjectId(type),
         type,
         color: DEFAULT_OBJECT_COLORS[type] || "#ffffff",
-        ...(type === "spike" ? { rotation: 0 } : {}),
+        rotation: 0,
+        ...(type === "portal_entry" || type === "portal_exit" ? { portal_id: "1" } : {}),
         x: Math.max(0, Math.min(x, editorState.level.settings.width - size.width)),
         y: Math.max(0, Math.min(y, editorState.level.settings.height - size.height)),
         ...size,
@@ -204,9 +232,10 @@ function canvasPoint(event) {
 function hitObject(point) {
     for (let index = editorState.level.objects.length - 1; index >= 0; index -= 1) {
         const object = editorState.level.objects[index];
+        const bounds = getObjectBounds(object);
         if (
-            point.x >= object.x && point.x <= object.x + object.width &&
-            point.y >= object.y && point.y <= object.y + object.height
+            point.x >= bounds.x && point.x <= bounds.x + bounds.width &&
+            point.y >= bounds.y && point.y <= bounds.y + bounds.height
         ) return object;
     }
     return null;
@@ -283,15 +312,21 @@ function updatePropertyPanel() {
     const object = getSelectedObject();
     propertyEmpty.hidden = Boolean(object);
     propertyFields.hidden = !object;
+    const isPortal = object?.type === "portal_entry" || object?.type === "portal_exit";
+    propertyPortalIdWrap.hidden = !isPortal;
     if (!object) return;
     for (const key of ["type", "x", "y", "width", "height"]) {
         propertyInputs[key].value = object[key];
     }
+    const typeLabels = {
+        portal_entry: "傳送門入口",
+        portal_exit: "傳送門出口",
+    };
+    propertyInputs.type.value = typeLabels[object.type] || object.type;
     propertyColorInput.value = /^#[0-9a-fA-F]{6}$/.test(object.color || "")
         ? object.color : (DEFAULT_OBJECT_COLORS[object.type] || "#ffffff");
     propertyColorValue.textContent = propertyColorInput.value.toUpperCase();
-    propertySpikeRotationWrap.hidden = object.type !== "spike";
-    propertySpikeRotationInput.value = String(object.type === "spike" ? (object.rotation ?? (object.flipped ? 180 : 0)) : 0);
+    if (isPortal) propertyPortalIdInput.value = object.portal_id || "1";
 }
 
 function updateLevelSettingsPanel() {
@@ -329,7 +364,7 @@ function validateImportedLevel(level) {
     const ids = new Set();
     for (const object of level.objects) {
         if (!object || typeof object !== "object" ||
-            !["platform", "spike", "spawn", "checkpoint", "goal"].includes(object.type)) {
+            !["platform", "spike", "spawn", "checkpoint", "portal_entry", "portal_exit", "goal"].includes(object.type)) {
             throw new Error("物件資料或物件類型不正確。");
         }
         if (typeof object.id !== "string" || !object.id || ids.has(object.id)) {
@@ -340,20 +375,26 @@ function validateImportedLevel(level) {
             throw new Error(`物件 ${object.id} 的顏色必須是六位數 HEX 色碼。`);
         }
         object.color = object.color || DEFAULT_OBJECT_COLORS[object.type];
-        if (object.type === "spike") {
-            const oldRotation = object.rotation ?? (object.flipped ? 180 : 0);
-            object.rotation = [0, 90, 180, 270].includes(Number(oldRotation)) ? Number(oldRotation) : 0;
-            delete object.flipped;
+        if (object.type === "portal_entry" || object.type === "portal_exit") {
+            const portalId = typeof object.portal_id === "string" ? object.portal_id.trim() : "1";
+            if (!portalId || portalId.length > 40) {
+                throw new Error(`傳送門 ${object.id} 的 ID 必須是 1 到 40 個字元。`);
+            }
+            object.portal_id = portalId;
         }
+        object.rotation = getObjectRotation(object);
+        delete object.flipped;
         for (const key of ["x", "y", "width", "height"]) {
             if (!Number.isFinite(Number(object[key]))) {
                 throw new Error(`物件 ${object.id} 的 ${key} 不是有效數字。`);
             }
         }
+        const bounds = getObjectBounds(object);
         if (Number(object.x) < 0 || Number(object.y) < 0 ||
             Number(object.width) < 8 || Number(object.height) < 8 ||
-            Number(object.x) + Number(object.width) > Number(level.settings.width) ||
-            Number(object.y) + Number(object.height) > Number(level.settings.height)) {
+            bounds.x < 0 || bounds.y < 0 ||
+            bounds.x + bounds.width > Number(level.settings.width) ||
+            bounds.y + bounds.height > Number(level.settings.height)) {
             throw new Error(`物件 ${object.id} 的位置或大小不合理，或超出關卡範圍。`);
         }
     }
@@ -409,6 +450,24 @@ canvas.addEventListener("pointerdown", (event) => {
         return;
     }
     const point = canvasPoint(event);
+    const rotatingObject = hitRotationHandle(point);
+    if (rotatingObject) {
+        const bounds = getObjectBounds(rotatingObject);
+        const centerX = bounds.x + bounds.width / 2;
+        const centerY = bounds.y + bounds.height / 2;
+        drag = {
+            object: cloneObject(rotatingObject),
+            mode: "rotate",
+            centerX,
+            centerY,
+            startAngle: Math.atan2(point.y - centerY, point.x - centerX),
+            initialRotation: getObjectRotation(rotatingObject),
+            changed: false,
+        };
+        canvas.style.cursor = "grabbing";
+        event.preventDefault();
+        return;
+    }
     const tool = editorState.activeTool;
     if (tool === "erase") {
         const object = hitObject(point);
@@ -457,11 +516,12 @@ canvas.addEventListener("pointerdown", (event) => {
         return;
     }
     editorState.selectedObjectIds = [object.id];
+    const objectBounds = getObjectBounds(object);
     drag = {
         object: cloneObject(object),
         mode: "move",
-        offsetX: point.x - object.x,
-        offsetY: point.y - object.y,
+        offsetX: point.x - objectBounds.x,
+        offsetY: point.y - objectBounds.y,
         changed: false,
     };
     updateAndDraw();
@@ -479,8 +539,13 @@ canvas.addEventListener("pointermove", (event) => {
         return;
     }
     if (!drag) {
-        hoverHandle = getResizeHandle(point);
-        if (hoverHandle) {
+        const rotationObject = hitRotationHandle(point);
+        hoverHandle = rotationObject ? "rotate" : getResizeHandle(point);
+        if (hoverHandle === "rotate") {
+            canvas.style.cursor = "grab";
+            canvas.title = "拖曳旋轉按鈕，每次旋轉 90°";
+        } else if (hoverHandle) {
+            canvas.title = "";
             const vertical = hoverHandle.includes("n") || hoverHandle.includes("s");
             const horizontal = hoverHandle.includes("e") || hoverHandle.includes("w");
             if (vertical && horizontal) {
@@ -493,6 +558,7 @@ canvas.addEventListener("pointermove", (event) => {
                 canvas.style.cursor = "ew-resize";
             }
         } else {
+            canvas.title = "";
             canvas.style.cursor = editorState.activeTool === "select" ? "move" : "crosshair";
         }
     }
@@ -502,18 +568,40 @@ canvas.addEventListener("pointermove", (event) => {
         drag.changed = true;
     }
     const object = editorState.level.objects.find((item) => item.id === drag.object.id);
+    if (object && drag.mode === "rotate") {
+        const angle = Math.atan2(point.y - drag.centerY, point.x - drag.centerX);
+        const rawDelta = angle - drag.startAngle;
+        const delta = Math.atan2(Math.sin(rawDelta), Math.cos(rawDelta));
+        const quarterTurns = Math.round(delta / (Math.PI / 2));
+        object.rotation = ((drag.initialRotation + quarterTurns * 90) % 360 + 360) % 360;
+        const bounds = getObjectBounds(object);
+        const left = Math.max(0, Math.min(
+            bounds.x,
+            editorState.level.settings.width - bounds.width
+        ));
+        const top = Math.max(0, Math.min(
+            bounds.y,
+            editorState.level.settings.height - bounds.height
+        ));
+        setObjectBoundsPosition(object, left, top);
+        status.textContent = `物件角度：${object.rotation}°`;
+        updateAndDraw();
+        return;
+    }
     if (object && drag.mode === "move") {
+        const bounds = getObjectBounds(object);
         const position = applySnapping(
             { x: point.x - drag.offsetX, y: point.y - drag.offsetY },
             editorState.gridSize,
             editorState.snapToGrid
         );
-        object.x = Math.max(0, Math.min(
-            position.x, editorState.level.settings.width - object.width
+        const left = Math.max(0, Math.min(
+            position.x, editorState.level.settings.width - bounds.width
         ));
-        object.y = Math.max(0, Math.min(
-            position.y, editorState.level.settings.height - object.height
+        const top = Math.max(0, Math.min(
+            position.y, editorState.level.settings.height - bounds.height
         ));
+        setObjectBoundsPosition(object, left, top);
         updateAndDraw();
         return;
     }
@@ -529,10 +617,11 @@ canvas.addEventListener("pointermove", (event) => {
             x: Math.max(0, Math.min(snappedPoint.x, editorState.level.settings.width)),
             y: Math.max(0, Math.min(snappedPoint.y, editorState.level.settings.height)),
         };
-        let left = original.x;
-        let top = original.y;
-        let right = original.x + original.width;
-        let bottom = original.y + original.height;
+        const originalBounds = getObjectBounds(original);
+        let left = originalBounds.x;
+        let top = originalBounds.y;
+        let right = originalBounds.x + originalBounds.width;
+        let bottom = originalBounds.y + originalBounds.height;
 
         if (handle.includes("w")) left = Math.min(resizePoint.x, right - MIN_OBJECT_SIZE);
         if (handle.includes("e")) right = Math.max(resizePoint.x, left + MIN_OBJECT_SIZE);
@@ -541,10 +630,16 @@ canvas.addEventListener("pointermove", (event) => {
 
         left = Math.max(0, left);
         top = Math.max(0, top);
-        object.x = left;
-        object.y = top;
-        object.width = Math.max(MIN_OBJECT_SIZE, right - left);
-        object.height = Math.max(MIN_OBJECT_SIZE, bottom - top);
+        const resizedWidth = Math.max(MIN_OBJECT_SIZE, right - left);
+        const resizedHeight = Math.max(MIN_OBJECT_SIZE, bottom - top);
+        if (getObjectRotation(object) === 90 || getObjectRotation(object) === 270) {
+            object.width = resizedHeight;
+            object.height = resizedWidth;
+        } else {
+            object.width = resizedWidth;
+            object.height = resizedHeight;
+        }
+        setObjectBoundsPosition(object, left, top);
         updateAndDraw();
     }
 });
@@ -672,18 +767,20 @@ window.addEventListener("keydown", (event) => {
 
     const step = event.shiftKey ? 32 : editorState.snapToGrid ? editorState.gridSize : 1;
     recordChange();
-    let position = { x: object.x, y: object.y };
+    const objectBounds = getObjectBounds(object);
+    let position = { x: objectBounds.x, y: objectBounds.y };
     if (event.key === "ArrowLeft") position.x = Math.max(0, position.x - step);
     if (event.key === "ArrowRight") position.x += step;
     if (event.key === "ArrowUp") position.y = Math.max(0, position.y - step);
     if (event.key === "ArrowDown") position.y += step;
     position = applySnapping(position, editorState.gridSize, editorState.snapToGrid);
-    object.x = Math.max(0, Math.min(
-        position.x, editorState.level.settings.width - object.width
+    const left = Math.max(0, Math.min(
+        position.x, editorState.level.settings.width - objectBounds.width
     ));
-    object.y = Math.max(0, Math.min(
-        position.y, editorState.level.settings.height - object.height
+    const top = Math.max(0, Math.min(
+        position.y, editorState.level.settings.height - objectBounds.height
     ));
+    setObjectBoundsPosition(object, left, top);
     status.textContent = "已使用方向鍵微調物件位置。";
     updateAndDraw();
 });
@@ -703,10 +800,12 @@ applyPropertiesButton.addEventListener("click", () => {
             return;
         }
     }
+    const proposedObject = { ...object, ...values };
+    const proposedBounds = getObjectBounds(proposedObject);
     if (values.x < 0 || values.y < 0 || values.width < MIN_OBJECT_SIZE ||
         values.height < MIN_OBJECT_SIZE ||
-        values.x + values.width > editorState.level.settings.width ||
-        values.y + values.height > editorState.level.settings.height) {
+        proposedBounds.x + proposedBounds.width > editorState.level.settings.width ||
+        proposedBounds.y + proposedBounds.height > editorState.level.settings.height) {
         status.textContent = "物件不可超出關卡範圍，寬高至少要 8。";
         return;
     }
@@ -715,12 +814,18 @@ applyPropertiesButton.addEventListener("click", () => {
         status.textContent = "請選擇有效的物件顏色。";
         return;
     }
+    const portalId = propertyPortalIdInput.value.trim();
+    if ((object.type === "portal_entry" || object.type === "portal_exit") &&
+        (!portalId || portalId.length > 40)) {
+        status.textContent = "傳送門連結 ID 必須是 1 到 40 個字元。";
+        return;
+    }
     recordChange();
     Object.assign(object, values, { color });
-    if (object.type === "spike") object.rotation = Number(propertySpikeRotationInput.value);
-    status.textContent = object.type === "spike"
-        ? "已更新物件位置、大小、顏色與尖刺角度。"
-        : "已更新物件位置、大小與顏色。";
+    if (object.type === "portal_entry" || object.type === "portal_exit") {
+        object.portal_id = portalId;
+    }
+    status.textContent = "已更新物件位置、大小與顏色。";
     updateAndDraw();
 });
 

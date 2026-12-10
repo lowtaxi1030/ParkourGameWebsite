@@ -1,4 +1,5 @@
 import { getLevel } from "../api.js";
+import { getObjectBounds, getObjectRotation } from "../shared/object_geometry.js";
 
 const canvas = document.querySelector("#game-canvas");
 const context = canvas?.getContext("2d");
@@ -52,8 +53,9 @@ function updateCamera(delta) {
 function resetGame(message = "") {
     if (!level) return;
     const spawn = level.objects.find((object) => object.type === "spawn");
+    const spawnBounds = spawn ? getObjectBounds(spawn) : null;
     if (!respawnPoint) {
-        respawnPoint = { x: spawn?.x ?? 64, y: spawn?.y ?? 400 };
+        respawnPoint = { x: spawnBounds?.x ?? 64, y: spawnBounds?.y ?? 400 };
     }
     player = {
         x: respawnPoint.x,
@@ -89,51 +91,45 @@ function draw() {
             checkpoint: "#22d3ee",
             goal: "#facc15",
         };
+        const rotation = getObjectRotation(object);
+        const bounds = getObjectBounds(object);
+        const centerX = bounds.x + bounds.width / 2;
+        const centerY = bounds.y + bounds.height / 2;
         context.fillStyle = object.color || defaultColors[object.type] || "#ffffff";
-        if (object.type === "platform") context.fillRect(object.x, object.y, object.width, object.height);
+        context.save();
+        context.translate(centerX, centerY);
+        context.rotate(rotation * Math.PI / 180);
         if (object.type === "checkpoint") {
-            const poleX = object.x + object.width * 0.28;
+            const poleX = -object.width * 0.22;
             const checkpointColor = object.id === activeCheckpointId
                 ? "#a3e635" : (object.color || defaultColors.checkpoint);
-            context.save();
             context.strokeStyle = checkpointColor;
             context.fillStyle = checkpointColor;
             context.lineWidth = 4;
             context.beginPath();
-            context.moveTo(poleX - object.width * 0.18, object.y + object.height);
-            context.lineTo(poleX + object.width * 0.18, object.y + object.height);
-            context.moveTo(poleX, object.y + object.height);
-            context.lineTo(poleX, object.y + object.height * 0.1);
+            context.moveTo(poleX - object.width * 0.18, object.height / 2);
+            context.lineTo(poleX + object.width * 0.18, object.height / 2);
+            context.moveTo(poleX, object.height / 2);
+            context.lineTo(poleX, -object.height * 0.4);
             context.stroke();
             context.beginPath();
-            context.moveTo(poleX, object.y + object.height * 0.12);
-            context.lineTo(object.x + object.width * 0.92, object.y + object.height * 0.24);
-            context.lineTo(poleX, object.y + object.height * 0.44);
+            context.moveTo(poleX, -object.height * 0.38);
+            context.lineTo(object.width * 0.42, -object.height * 0.26);
+            context.lineTo(poleX, -object.height * 0.06);
             context.closePath();
             context.fill();
-            context.restore();
-        }
-        if (object.type === "spike") {
-            context.fillStyle = object.color || "#fb7185";
-            const centerX = object.x + object.width / 2;
-            const centerY = object.y + object.height / 2;
-            const rotation = ((Number(object.rotation ?? (object.flipped ? 180 : 0)) % 360) + 360) % 360;
-            const sideways = rotation === 90 || rotation === 270;
-            const triangleWidth = sideways ? object.height : object.width;
-            const triangleHeight = sideways ? object.width : object.height;
-            context.save();
-            context.translate(centerX, centerY);
-            context.rotate(rotation * Math.PI / 180);
+        } else if (object.type === "spike") {
+            context.fillStyle = object.color || defaultColors.spike;
             context.beginPath();
-            context.moveTo(-triangleWidth / 2, triangleHeight / 2);
-            context.lineTo(0, -triangleHeight / 2);
-            context.lineTo(triangleWidth / 2, triangleHeight / 2);
+            context.moveTo(-object.width / 2, object.height / 2);
+            context.lineTo(0, -object.height / 2);
+            context.lineTo(object.width / 2, object.height / 2);
             context.closePath();
             context.fill();
-            context.restore();
+        } else {
+            context.fillRect(-object.width / 2, -object.height / 2, object.width, object.height);
         }
-        if (object.type === "spawn") context.fillRect(object.x, object.y, object.width, object.height);
-        if (object.type === "goal") context.fillRect(object.x, object.y, object.width, object.height);
+        context.restore();
     }
     if (player) {
         context.fillStyle = "#e5e7eb";
@@ -167,37 +163,40 @@ function update(delta) {
 
     player.x += player.vx * delta;
     for (const object of level.objects) {
-        if (object.type !== "platform" || !overlaps(player, object)) continue;
-        if (player.vx > 0) player.x = object.x - player.width;
-        else if (player.vx < 0) player.x = object.x + object.width;
+        const bounds = getObjectBounds(object);
+        if (object.type !== "platform" || !overlaps(player, bounds)) continue;
+        if (player.vx > 0) player.x = bounds.x - player.width;
+        else if (player.vx < 0) player.x = bounds.x + bounds.width;
         player.vx = 0;
     }
 
     player.y += player.vy * delta;
     player.grounded = false;
     for (const object of level.objects) {
-        if (object.type !== "platform" || !overlaps(player, object)) continue;
+        const bounds = getObjectBounds(object);
+        if (object.type !== "platform" || !overlaps(player, bounds)) continue;
         if (player.vy > 0) {
-            player.y = object.y - player.height;
+            player.y = bounds.y - player.height;
             player.grounded = true;
         } else if (player.vy < 0) {
-            player.y = object.y + object.height;
+            player.y = bounds.y + bounds.height;
         }
         player.vy = 0;
     }
 
     for (const object of level.objects) {
-        if (object.type === "checkpoint" && overlaps(player, object) &&
+        const bounds = getObjectBounds(object);
+        if (object.type === "checkpoint" && overlaps(player, bounds) &&
             object.id !== activeCheckpointId) {
             activeCheckpointId = object.id;
-            respawnPoint = { x: object.x, y: object.y };
+            respawnPoint = { x: bounds.x, y: bounds.y };
             status.textContent = "已啟用紀錄點！死亡後會從此處重新開始。";
         }
-        if (object.type === "spike" && overlaps(player, object)) {
+        if (object.type === "spike" && overlaps(player, bounds)) {
             resetGame("撞到尖刺！已從最近的紀錄點重新開始。");
             return;
         }
-        if (object.type === "goal" && overlaps(player, object)) {
+        if (object.type === "goal" && overlaps(player, bounds)) {
             completed = true;
             status.textContent = "恭喜到達終點！";
         }
@@ -315,7 +314,8 @@ async function initialize() {
         level.settings.jump_strength ??= 520;
         level.objects = Array.isArray(level.objects) ? level.objects : [];
         const spawn = level.objects.find((object) => object.type === "spawn");
-        respawnPoint = { x: spawn?.x ?? 64, y: spawn?.y ?? 400 };
+        const spawnBounds = spawn ? getObjectBounds(spawn) : null;
+        respawnPoint = { x: spawnBounds?.x ?? 64, y: spawnBounds?.y ?? 400 };
         activeCheckpointId = null;
 
         resetGame();

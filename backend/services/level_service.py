@@ -5,12 +5,16 @@ from pathlib import Path
 from uuid import uuid4
 
 SAFE_ID = re.compile(r"^[a-zA-Z0-9_-]{1,64}$")
-ALLOWED_OBJECT_TYPES = {"platform", "spike", "spawn", "checkpoint", "goal"}
+ALLOWED_OBJECT_TYPES = {
+    "platform", "spike", "spawn", "checkpoint", "portal_entry", "portal_exit", "goal",
+}
 DEFAULT_OBJECT_COLORS = {
     "platform": "#60a5fa",
     "spike": "#fb7185",
     "spawn": "#a3e635",
     "checkpoint": "#22d3ee",
+    "portal_entry": "#22d3ee",
+    "portal_exit": "#c084fc",
     "goal": "#facc15",
 }
 SAFE_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
@@ -81,8 +85,26 @@ def validate_level(data):
         y = _number(item.get("y"), f"{label} Y 位置", 0, height)
         object_width = _number(item.get("width"), f"{label}寬度", 8, width)
         object_height = _number(item.get("height"), f"{label}高度", 8, height)
-        if x + object_width > width or y + object_height > height:
+        old_rotation = item.get("rotation", 180 if object_type == "spike" and item.get("flipped") else 0)
+        rotation = _number(old_rotation, f"{label}旋轉角度", 0, 270)
+        if rotation not in {0, 90, 180, 270}:
+            raise ValueError(f"{label}旋轉角度只能是 0、90、180 或 270。")
+        sideways = rotation in {90, 270}
+        bounds_width = object_height if sideways else object_width
+        bounds_height = object_width if sideways else object_height
+        bounds_x = x + (object_width - bounds_width) / 2
+        bounds_y = y + (object_height - bounds_height) / 2
+        if (
+            bounds_x < 0 or bounds_y < 0 or
+            bounds_x + bounds_width > width or bounds_y + bounds_height > height
+        ):
             raise ValueError(f"{label}超出關卡範圍。")
+        portal_id = None
+        if object_type in {"portal_entry", "portal_exit"}:
+            portal_id = item.get("portal_id", "1")
+            if not isinstance(portal_id, str) or not portal_id.strip() or len(portal_id.strip()) > 40:
+                raise ValueError(f"{label}的傳送門 ID 必須是 1 到 40 個字元。")
+            portal_id = portal_id.strip()
 
         color = item.get("color", DEFAULT_OBJECT_COLORS[object_type])
         if not isinstance(color, str) or not SAFE_COLOR.fullmatch(color):
@@ -96,14 +118,10 @@ def validate_level(data):
             "y": y,
             "width": object_width,
             "height": object_height,
+            "rotation": int(rotation),
         }
-        if object_type == "spike":
-            # 舊版 flipped=True 代表尖刺朝下，轉換成 180 度。
-            old_rotation = item.get("rotation", 180 if item.get("flipped") else 0)
-            rotation = _number(old_rotation, f"{label}尖刺角度", 0, 270)
-            if rotation not in {0, 90, 180, 270}:
-                raise ValueError(f"{label}尖刺角度只能是 0、90、180 或 270。")
-            normalized_object["rotation"] = int(rotation)
+        if portal_id is not None:
+            normalized_object["portal_id"] = portal_id
         normalized_objects.append(normalized_object)
 
     try:
