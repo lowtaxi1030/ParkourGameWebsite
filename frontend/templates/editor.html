@@ -35,41 +35,58 @@
         <label class="field-group grid-size-field"><span>格子大小</span><span class="input-with-unit"><input id="grid-size" type="number" min="8" max="128" value="32"><small>px</small></span></label>
     </section>
 
-    <section class="level-world-settings panel-card" aria-label="遊戲整體數據">
-        <div class="section-heading"><span class="section-mark mark-purple"></span><h2>遊戲整體數據</h2><span class="section-note">調整關卡大小與遊戲物理設定</span></div>
-        <div class="world-settings-grid">
-            <label class="field-group"><span>關卡寬度</span><span class="input-with-unit"><input id="level-width" type="number" min="320" max="100000" step="1"><small>px</small></span></label>
-            <label class="field-group"><span>關卡高度</span><span class="input-with-unit"><input id="level-height" type="number" min="320" max="20000" step="1"><small>px</small></span></label>
-            <label class="field-group"><span>基本格子大小</span><span class="input-with-unit"><input id="level-tile-size" type="number" min="8" max="256" step="1"><small>px</small></span></label>
-            <label class="field-group"><span>重力</span><span class="input-with-unit"><input id="level-gravity" type="number" min="0" max="5000" step="10"><small>px/s²</small></span></label>
-            <label class="field-group"><span>角色移動速度</span><span class="input-with-unit"><input id="level-move-speed" type="number" min="50" max="1000" step="10"><small>px/s</small></span></label>
-            <label class="field-group"><span>角色跳躍力度</span><span class="input-with-unit"><input id="level-jump-strength" type="number" min="100" max="1500" step="10"><small>px/s</small></span></label>
-            <button id="apply-level-settings" class="btn btn-apply world-settings-apply" type="button">套用遊戲設定</button>
-        </div>
-        <p class="world-settings-note">縮小關卡尺寸前，請確認所有物件都還在新範圍內。重力越大，角色下落速度越快。</p>
-    </section>
-
     <section class="editor-tools panel-card" aria-label="編輯工具">
         <div class="section-heading"><span class="section-mark mark-cyan"></span><h2>編輯工具</h2><span class="section-note">選擇工具後，在畫布上操作</span></div>
-        <label class="tool-select-wrap" for="active-tool"><span>目前工具</span>
-            <select id="active-tool">
-                <option value="select">⌖　選取／移動</option>
-                <option value="platform">▰　平台</option>
-                <option value="spike">▲　尖刺</option>
-                <option value="spawn">◆　出生點</option>
-                <option value="goal">★　終點</option>
-                <option value="erase">⌫　橡皮擦</option>
-            </select>
-        </label>
-        <div class="tool-divider"></div>
+        <div class="editor-tool-row">
+            <div class="editor-tool-buttons" role="toolbar" aria-label="選取與物件工具">
+                <button class="editor-tool-button is-active" type="button" data-editor-tool="select" aria-label="選取／移動" aria-pressed="true" title="選取／移動" data-tooltip="選取／移動">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l14 10-6 1-3 6L5 3z"/></svg>
+                </button>
+                <span class="tool-divider" aria-hidden="true"></span>
+                <button class="editor-tool-button" type="button" data-editor-tool="platform" aria-label="平台" aria-pressed="false" title="平台" data-tooltip="平台">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="10" rx="2"/></svg>
+                </button>
+                <button class="editor-tool-button" type="button" data-editor-tool="spike" aria-label="尖刺" aria-pressed="false" title="尖刺" data-tooltip="尖刺">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19L12 5l9 14H3z"/></svg>
+                </button>
+                <button class="editor-tool-button" type="button" data-editor-tool="spawn" aria-label="出生點" aria-pressed="false" title="出生點" data-tooltip="出生點">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v8m-4-4h8"/></svg>
+                </button>
+                <button class="editor-tool-button" type="button" data-editor-tool="checkpoint" aria-label="紀錄點" aria-pressed="false" title="紀錄點" data-tooltip="紀錄點">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4m1 1h11l-3 4 3 4H7"/></svg>
+                </button>
+                <button class="editor-tool-button" type="button" data-editor-tool="goal" aria-label="終點" aria-pressed="false" title="終點" data-tooltip="終點">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3z"/></svg>
+                </button>
+                <span class="tool-divider" aria-hidden="true"></span>
+                <button class="editor-tool-button" type="button" data-editor-tool="erase" aria-label="橡皮擦" aria-pressed="false" title="橡皮擦" data-tooltip="橡皮擦">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14l8-9 8 7-7 8H8l-4-4a2 2 0 010-2zM12 20l5-6"/></svg>
+                </button>
+            </div>
         <div class="tool-actions">
             <button id="undo" class="btn btn-tool" type="button" title="復原上一步"><span>↶</span> 復原</button>
             <button id="redo" class="btn btn-tool" type="button" title="重做上一步"><span>↷</span> 重做</button>
             <button id="delete-selected" class="btn btn-danger" type="button" title="刪除目前選取的物件"><span>⌫</span> 刪除選取物件</button>
         </div>
+        </div>
     </section>
 
     <section class="editor-workspace" aria-label="關卡編輯區">
+        <details class="level-world-settings panel-card collapsible-panel" aria-label="遊戲整體數據" open>
+            <summary class="section-heading"><span class="section-mark mark-purple"></span><h2>遊戲整體數據</h2></summary>
+            <p class="section-note world-settings-caption">調整關卡大小與遊戲物理設定</p>
+            <div class="world-settings-grid">
+                <label class="field-group"><span>關卡寬度</span><span class="input-with-unit"><input id="level-width" type="number" min="320" max="100000" step="1"><small>px</small></span></label>
+                <label class="field-group"><span>關卡高度</span><span class="input-with-unit"><input id="level-height" type="number" min="320" max="20000" step="1"><small>px</small></span></label>
+                <label class="field-group"><span>基本格子大小</span><span class="input-with-unit"><input id="level-tile-size" type="number" min="8" max="256" step="1"><small>px</small></span></label>
+                <label class="field-group"><span>重力</span><span class="input-with-unit"><input id="level-gravity" type="number" min="0" max="5000" step="10"><small>px/s²</small></span></label>
+                <label class="field-group"><span>角色移動速度</span><span class="input-with-unit"><input id="level-move-speed" type="number" min="50" max="1000" step="10"><small>px/s</small></span></label>
+                <label class="field-group"><span>角色跳躍力度</span><span class="input-with-unit"><input id="level-jump-strength" type="number" min="100" max="1500" step="10"><small>px/s</small></span></label>
+                <button id="apply-level-settings" class="btn btn-apply world-settings-apply" type="button">套用遊戲設定</button>
+            </div>
+            <p class="world-settings-note">縮小關卡尺寸前，請確認所有物件都還在新範圍內。重力越大，角色下落速度越快。</p>
+        </details>
+
         <div class="canvas-panel panel-card">
             <div class="canvas-panel-heading">
                 <div><div class="section-heading"><span class="section-mark mark-green"></span><h2>畫布</h2></div><p>在這裡建造你的關卡</p></div>
@@ -86,8 +103,8 @@
             <div class="canvas-footer"><span class="canvas-live-dot"></span> 編輯畫布 <span class="canvas-footer-spacer"></span><span>960 × 540</span></div>
         </div>
 
-        <aside class="object-properties panel-card" aria-label="物件屬性">
-            <div class="section-heading"><span class="section-mark mark-orange"></span><h2>物件屬性</h2></div>
+        <details class="object-properties panel-card collapsible-panel" aria-label="物件屬性" open>
+            <summary class="section-heading"><span class="section-mark mark-orange"></span><h2>物件屬性</h2></summary>
             <div id="property-empty" class="property-empty-state">
                 <div class="empty-icon">⌖</div>
                 <strong>尚未選取物件</strong>
@@ -96,6 +113,7 @@
             <div id="property-fields" hidden>
                 <label class="field-group"><span>物件類型</span><input id="property-type" type="text" readonly></label>
                 <label class="field-group property-color-field"><span>物件顏色</span><span class="color-input-wrap"><input id="property-color" type="color" value="#60a5fa"><span id="property-color-value">#60A5FA</span></span></label>
+                <label id="property-spike-rotation-wrap" class="field-group" hidden><span>尖刺角度</span><select id="property-spike-rotation"><option value="0">0°（朝上）</option><option value="90">90°（朝右）</option><option value="180">180°（朝下）</option><option value="270">270°（朝左）</option></select></label>
                 <div class="property-grid">
                     <label class="field-group"><span>X 位置</span><input id="property-x" type="number" min="0" step="1"></label>
                     <label class="field-group"><span>Y 位置</span><input id="property-y" type="number" min="0" step="1"></label>
@@ -105,7 +123,7 @@
                 <button id="apply-properties" class="btn btn-apply" type="button">套用變更</button>
             </div>
             <div class="property-tip"><span>i</span><p>也可以使用方向鍵微調選取物件，按住 Shift 可加快移動。</p></div>
-        </aside>
+        </details>
     </section>
 
     <div class="editor-bottom-row">

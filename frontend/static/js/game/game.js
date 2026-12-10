@@ -9,18 +9,14 @@ const returnEditorButton = document.querySelector("#return-editor");
 const keys = new Set();
 let level = null;
 let player = null;
+let respawnPoint = null;
+let activeCheckpointId = null;
 let cameraX = 0;
 let cameraY = 0;
+const CAMERA_SMOOTHING = 8;
 let completed = false;
 let lastTime = performance.now();
 
-function shadeColor(hex, factor = 0.48) {
-    const value = Number.parseInt(hex.slice(1), 16);
-    const red = Math.round(((value >> 16) & 255) * factor);
-    const green = Math.round(((value >> 8) & 255) * factor);
-    const blue = Math.round((value & 255) * factor);
-    return `#${[red, green, blue].map((part) => part.toString(16).padStart(2, "0")).join("")}`;
-}
 
 function overlaps(a, b) {
     return a.x < b.x + b.width &&
@@ -29,26 +25,50 @@ function overlaps(a, b) {
         a.y + a.height > b.y;
 }
 
-function resetGame() {
+function clampCamera(position, worldSize, viewSize) {
+    return Math.max(0, Math.min(Math.max(0, worldSize - viewSize), position));
+}
+
+function updateCamera(delta) {
+    if (!player || !level) return;
+
+    const targetX = clampCamera(
+        player.x - canvas.width * 0.35,
+        level.settings.width,
+        canvas.width
+    );
+    const targetY = clampCamera(
+        player.y - canvas.height * 0.58,
+        level.settings.height,
+        canvas.height
+    );
+
+    // 使用時間差計算平滑程度，讓不同 FPS 下的跟隨速度接近。
+    const smoothing = 1 - Math.exp(-CAMERA_SMOOTHING * delta);
+    cameraX += (targetX - cameraX) * smoothing;
+    cameraY += (targetY - cameraY) * smoothing;
+}
+
+function resetGame(message = "") {
     if (!level) return;
     const spawn = level.objects.find((object) => object.type === "spawn");
+    if (!respawnPoint) {
+        respawnPoint = { x: spawn?.x ?? 64, y: spawn?.y ?? 400 };
+    }
     player = {
-        x: spawn?.x ?? 64,
-        y: spawn?.y ?? 400,
+        x: respawnPoint.x,
+        y: respawnPoint.y,
         width: 30,
         height: 52,
         vx: 0,
         vy: 0,
         grounded: false,
     };
-    cameraX = 0;
-    // 角色出生在較低的位置時，讓鏡頭一開始就對準出生點。
-    cameraY = Math.max(0, Math.min(
-        level.settings.height - canvas.height,
-        player.y - canvas.height * 0.65
-    ));
+    // 重置時直接把攝影機放到出生點附近，避免從關卡左上角滑過去。
+    cameraX = clampCamera(player.x - canvas.width * 0.35, level.settings.width, canvas.width);
+    cameraY = clampCamera(player.y - canvas.height * 0.58, level.settings.height, canvas.height);
     completed = false;
-    status.textContent = `關卡：${level.metadata.name}`;
+    status.textContent = message || `關卡：${level.metadata.name}`;
 }
 
 function draw() {
@@ -66,18 +86,51 @@ function draw() {
             platform: "#60a5fa",
             spike: "#fb7185",
             spawn: "#a3e635",
+            checkpoint: "#22d3ee",
             goal: "#facc15",
         };
         context.fillStyle = object.color || defaultColors[object.type] || "#ffffff";
         if (object.type === "platform") context.fillRect(object.x, object.y, object.width, object.height);
-        if (object.type === "spike") {
-            context.fillStyle = shadeColor(object.color || "#fb7185");
+        if (object.type === "checkpoint") {
+            const poleX = object.x + object.width * 0.28;
+            const checkpointColor = object.id === activeCheckpointId
+                ? "#a3e635" : (object.color || defaultColors.checkpoint);
+            context.save();
+            context.strokeStyle = checkpointColor;
+            context.fillStyle = checkpointColor;
+            context.lineWidth = 4;
             context.beginPath();
-            context.moveTo(object.x, object.y + object.height);
-            context.lineTo(object.x + object.width / 2, object.y);
-            context.lineTo(object.x + object.width, object.y + object.height);
+            context.moveTo(poleX - object.width * 0.18, object.y + object.height);
+            context.lineTo(poleX + object.width * 0.18, object.y + object.height);
+            context.moveTo(poleX, object.y + object.height);
+            context.lineTo(poleX, object.y + object.height * 0.1);
+            context.stroke();
+            context.beginPath();
+            context.moveTo(poleX, object.y + object.height * 0.12);
+            context.lineTo(object.x + object.width * 0.92, object.y + object.height * 0.24);
+            context.lineTo(poleX, object.y + object.height * 0.44);
             context.closePath();
             context.fill();
+            context.restore();
+        }
+        if (object.type === "spike") {
+            context.fillStyle = object.color || "#fb7185";
+            const centerX = object.x + object.width / 2;
+            const centerY = object.y + object.height / 2;
+            const rotation = ((Number(object.rotation ?? (object.flipped ? 180 : 0)) % 360) + 360) % 360;
+            const sideways = rotation === 90 || rotation === 270;
+            const triangleWidth = sideways ? object.height : object.width;
+            const triangleHeight = sideways ? object.width : object.height;
+            context.save();
+            context.translate(centerX, centerY);
+            context.rotate(rotation * Math.PI / 180);
+            context.beginPath();
+            context.moveTo(-triangleWidth / 2, triangleHeight / 2);
+            context.lineTo(0, -triangleHeight / 2);
+            context.lineTo(triangleWidth / 2, triangleHeight / 2);
+            context.closePath();
+            context.fill();
+            context.restore();
         }
         if (object.type === "spawn") context.fillRect(object.x, object.y, object.width, object.height);
         if (object.type === "goal") context.fillRect(object.x, object.y, object.width, object.height);
@@ -134,9 +187,14 @@ function update(delta) {
     }
 
     for (const object of level.objects) {
+        if (object.type === "checkpoint" && overlaps(player, object) &&
+            object.id !== activeCheckpointId) {
+            activeCheckpointId = object.id;
+            respawnPoint = { x: object.x, y: object.y };
+            status.textContent = "已啟用紀錄點！死亡後會從此處重新開始。";
+        }
         if (object.type === "spike" && overlaps(player, object)) {
-            status.textContent = "撞到尖刺！點重新開始再試一次。";
-            resetGame();
+            resetGame("撞到尖刺！已從最近的紀錄點重新開始。");
             return;
         }
         if (object.type === "goal" && overlaps(player, object)) {
@@ -147,21 +205,11 @@ function update(delta) {
 
     player.x = Math.max(0, Math.min(player.x, Math.max(0, level.settings.width - player.width)));
     if (player.y > level.settings.height + 200) {
-        status.textContent = "掉出關卡！點重新開始再試一次。";
-        resetGame();
+        resetGame("掉出關卡！已從最近的紀錄點重新開始。");
         return;
     }
 
-    cameraX = Math.max(
-        0,
-        Math.min(level.settings.width - canvas.width, player.x - canvas.width * 0.35)
-    );
-    // 垂直鏡頭跟隨角色，並限制在關卡範圍內。
-    const targetCameraY = player.y - canvas.height * 0.58;
-    cameraY = Math.max(
-        0,
-        Math.min(level.settings.height - canvas.height, targetCameraY)
-    );
+    updateCamera(delta);
 }
 
 window.addEventListener("keydown", (event) => {
@@ -239,7 +287,10 @@ async function initialize() {
     if (returnEditorButton) {
         returnEditorButton.hidden = !isEditorTest;
         returnEditorButton.addEventListener("click", () => {
-            window.location.href = "/editor";
+            const editorUrl = new URL("/editor", window.location.origin);
+            const levelId = level?.id || params.get("level");
+            if (levelId) editorUrl.searchParams.set("level", levelId);
+            window.location.href = editorUrl.href;
         });
     }
     try {
@@ -263,6 +314,9 @@ async function initialize() {
         level.settings.move_speed ??= 300;
         level.settings.jump_strength ??= 520;
         level.objects = Array.isArray(level.objects) ? level.objects : [];
+        const spawn = level.objects.find((object) => object.type === "spawn");
+        respawnPoint = { x: spawn?.x ?? 64, y: spawn?.y ?? 400 };
+        activeCheckpointId = null;
 
         resetGame();
         status.textContent = `關卡：${level.metadata.name}（物件：${level.objects.length} 個）`;

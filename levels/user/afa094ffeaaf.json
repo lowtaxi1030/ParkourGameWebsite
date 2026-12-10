@@ -1,0 +1,263 @@
+{
+  "id": "afa094ffeaaf",
+  "version": 1,
+  "metadata": {
+    "name": "跑酷關卡1",
+    "author": "Player",
+    "description": ""
+  },
+  "settings": {
+    "width": 3200,
+    "height": 1500,
+    "tile_size": 32,
+    "gravity": 1800.0,
+    "move_speed": 300.0,
+    "jump_strength": 700.0
+  },
+  "objects": [
+    {
+      "id": "platform_72a571f7",
+      "type": "platform",
+      "color": "#fbff00",
+      "x": 96.0,
+      "y": 640.0,
+      "width": 128.0,
+      "height": 32.0
+    },
+    {
+      "id": "spawn_f3bd7abb",
+      "type": "spawn",
+      "color": "#a3e635",
+      "x": 96.0,
+      "y": 576.0,
+      "width": 32.0,
+      "height": 64.0
+    },
+    {
+      "id": "goal_32d1dc3a",
+      "type": "goal",
+      "color": "#facc15",
+      "x": 2848.0,
+      "y": 352.0,
+      "width": 32.0,
+      "height": 64.0
+    },
+    {
+      "id": "platform_752395b8",
+      "type": "platform",
+      "color": "#fbff00",
+      "x": 352.0,
+      "y": 736.0,
+      "width": 128.0,
+      "height": 32.0
+    },
+    {
+      "id": "platform_acc36f31",
+      "type": "platform",
+      "color": "#fbff00",
+      "x": 64.0,
+      "y": 480.0,
+      "width": 32.0,
+      "height": 192.0
+    },
+    {
+      "id": "platform_ff50d333",
+      "type": "platform",
+      "color": "#fbff00",
+      "x": 96.0,
+      "y": 864.0,
+      "width": 128.0,
+      "height": 32.0
+    },
+    {
+      "id": "spike_cded3219",
+      "type": "spike",
+      "color": "#ff0026",
+      "x": 192.0,
+      "y": 672.0,
+      "width": 32.0,
+      "height": 32.0,
+      "rotation": 180
+    },
+    {
+      "id": "spike_88d73d38",
+      "type": "spike",
+      "color": "#ff0026",
+      "x": 352.0,
+      "y": 704.0,
+      "width": 32.0,
+      "height": 32.0,
+      "rotation": 0
+    },
+    {
+      "id": "platform_5d0ab743",
+      "type": "platform",
+      "color": "#fbff00",
+      "x": 352.0,
+      "y": 832.0,
+      "width": 64.0,
+      "height": 32.0
+    },
+    {
+      "id": "platform_54fad52c",
+      "type": "platform",
+      "color": "#fbff00",
+      "x": 416.0,
+      "y": 864.0,
+      "width": 64.0,
+      "height": 32.0
+    },
+    {
+      "id": "platform_5f4d0b6f",
+      "type": "platform",
+      "color": "#fbff00",
+      "x": 480.0,
+      "y": 1280.0,
+      "width": 64.0,
+      "height": 32.0
+    },
+    {
+      "id": "platform_d4987e9b",
+      "type": "platform",
+      "color": "#ffa200",
+      "x": 672.0,
+      "y": 1280.0,
+      "width": 608.0,
+      "height": 32.0
+    },
+    {
+      "id": "spike_216c41e0",
+      "type": "spike",
+      "color": "#ff0026",
+      "x": 704.0,
+      "y": 1248.0,
+      "width": 32.0,
+      "height": 32.0,
+      "rotation": 0
+    },
+    {
+      "id": "spike_3acc0bdd",
+      "type": "spike",
+      "color": "#ff0026",
+      "x": 800.0,
+      "y": 1248.0,
+      "width": 32.0,
+      "height": 32.0,
+      "rotation": 0
+    },
+    {
+      "id": "spike_d53b6797",
+      "type": "spike",
+      "color": "#ff0026",
+      "x": 832.0,
+      "y": 1248.0,
+      "width": 32.0,
+      "height": 32.0,
+      "rotation": 0
+    },
+    {
+      "id": "spike_45e6ae00",
+      "type": "spike",
+      "color": "#ff0026",
+      "x": 960.0,
+      "y": 1248.0,
+      "width": 32.0,
+      "height": 32.0,
+      "rotation": 0
+    },
+    {
+      "id": "spike_0f842c82",
+      "type": "spike",
+      "color": "#ff0026",
+      "x": 992.0,
+      "y": 1216.0,
+      "width": 32.0,
+      "height": 64.0,
+      "rotation": 0
+    },
+    {
+      "id": "spike_e3abc712",
+      "type": "spike",
+      "color": "#ff0026",
+      "x": 1024.0,
+      "y": 1248.0,
+      "width": 32.0,
+      "height": 32.0,
+      "rotation": 0
+    },
+    {
+      "id": "spike_6878fc59",
+      "type": "spike",
+      "color": "#ff0026",
+      "x": 1248.0,
+      "y": 960.0,
+      "width": 32.0,
+      "height": 320.0,
+      "rotation": 0
+    },
+    {
+      "id": "platform_c6e90bcd",
+      "type": "platform",
+      "color": "#ffa200",
+      "x": 1240.0,
+      "y": 1216.0,
+      "width": 8.0,
+      "height": 32.0
+    },
+    {
+      "id": "platform_f754a542",
+      "type": "platform",
+      "color": "#ffa200",
+      "x": 1184.0,
+      "y": 1152.0,
+      "width": 8.0,
+      "height": 32.0
+    },
+    {
+      "id": "platform_3d6b84ae",
+      "type": "platform",
+      "color": "#ffa200",
+      "x": 1240.0,
+      "y": 1088.0,
+      "width": 8.0,
+      "height": 32.0
+    },
+    {
+      "id": "platform_3c81dfa1",
+      "type": "platform",
+      "color": "#ffa200",
+      "x": 1184.0,
+      "y": 1024.0,
+      "width": 8.0,
+      "height": 32.0
+    },
+    {
+      "id": "platform_224ca8ff",
+      "type": "platform",
+      "color": "#ffa200",
+      "x": 1344.0,
+      "y": 1216.0,
+      "width": 32.0,
+      "height": 32.0
+    },
+    {
+      "id": "platform_e366c4f7",
+      "type": "platform",
+      "color": "#fbff00",
+      "x": 480.0,
+      "y": 576.0,
+      "width": 32.0,
+      "height": 192.0
+    },
+    {
+      "id": "spike_3adbd4d5",
+      "type": "spike",
+      "color": "#ff0026",
+      "x": 224.0,
+      "y": 640.0,
+      "width": 8.0,
+      "height": 32.0,
+      "rotation": 90
+    }
+  ]
+}

@@ -8,7 +8,7 @@ const canvas = document.querySelector("#editor-canvas");
 const showGridInput = document.querySelector("#show-grid");
 const snapGridInput = document.querySelector("#snap-grid");
 const gridSizeInput = document.querySelector("#grid-size");
-const activeToolInput = document.querySelector("#active-tool");
+const editorToolButtons = document.querySelectorAll("[data-editor-tool]");
 const levelNameInput = document.querySelector("#level-name");
 const saveButton = document.querySelector("#save-level");
 const undoButton = document.querySelector("#undo");
@@ -44,6 +44,8 @@ const levelSettingInputs = {
 const applyLevelSettingsButton = document.querySelector("#apply-level-settings");
 const propertyColorInput = document.querySelector("#property-color");
 const propertyColorValue = document.querySelector("#property-color-value");
+const propertySpikeRotationWrap = document.querySelector("#property-spike-rotation-wrap");
+const propertySpikeRotationInput = document.querySelector("#property-spike-rotation");
 
 const editorState = {
     level: createEmptyLevel(),
@@ -62,6 +64,7 @@ let drag = null;
 let hoverHandle = null;
 let panDrag = null;
 let spacePressed = false;
+let copiedObject = null;
 
 const HANDLE_SIZE = 12;
 const MIN_OBJECT_SIZE = 8;
@@ -117,12 +120,55 @@ function cloneObject(object) {
     return JSON.parse(JSON.stringify(object));
 }
 
+function createObjectId(type) {
+    const randomPart = globalThis.crypto?.randomUUID
+        ? crypto.randomUUID().slice(0, 8)
+        : `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+    return `${type}_${randomPart}`;
+}
+
+function copySelectedObject() {
+    const object = getSelectedObject();
+    if (!object) {
+        status.textContent = "請先選取一個物件，再使用複製。";
+        return;
+    }
+    copiedObject = cloneObject(object);
+    status.textContent = `已複製 ${object.type} 物件。`;
+}
+
+function pasteCopiedObject() {
+    if (!copiedObject) {
+        status.textContent = "目前沒有可貼上的物件，請先複製。";
+        return;
+    }
+
+    const offset = editorState.snapToGrid ? editorState.gridSize : 32;
+    const object = cloneObject(copiedObject);
+    object.id = createObjectId(object.type);
+    object.x = Math.max(0, Math.min(
+        copiedObject.x + offset,
+        editorState.level.settings.width - object.width
+    ));
+    object.y = Math.max(0, Math.min(
+        copiedObject.y + offset,
+        editorState.level.settings.height - object.height
+    ));
+
+    recordChange();
+    editorState.level.objects.push(object);
+    editorState.selectedObjectIds = [object.id];
+    copiedObject = cloneObject(object);
+    status.textContent = `已貼上物件（位置已偏移 ${offset}）。`;
+    updateAndDraw();
+}
+
 function getObjectSize(type) {
     const tileSize = editorState.level.settings.tile_size || 32;
     const widthLimit = editorState.level.settings.width;
     const heightLimit = editorState.level.settings.height;
     let width = type === "platform" ? tileSize * 4 : tileSize;
-    let height = type === "spawn" || type === "goal" ? tileSize * 2 : tileSize;
+    let height = ["spawn", "checkpoint", "goal"].includes(type) ? tileSize * 2 : tileSize;
     return {
         width: Math.min(width, widthLimit),
         height: Math.min(height, heightLimit),
@@ -133,15 +179,17 @@ const DEFAULT_OBJECT_COLORS = {
     platform: "#60a5fa",
     spike: "#fb7185",
     spawn: "#a3e635",
+    checkpoint: "#22d3ee",
     goal: "#facc15",
 };
 
 function createObject(type, x, y) {
     const size = getObjectSize(type);
     return {
-        id: `${type}_${crypto.randomUUID ? crypto.randomUUID().slice(0, 8) : Date.now().toString(36)}`,
+        id: createObjectId(type),
         type,
         color: DEFAULT_OBJECT_COLORS[type] || "#ffffff",
+        ...(type === "spike" ? { rotation: 0 } : {}),
         x: Math.max(0, Math.min(x, editorState.level.settings.width - size.width)),
         y: Math.max(0, Math.min(y, editorState.level.settings.height - size.height)),
         ...size,
@@ -218,7 +266,6 @@ function updateAndDraw() {
     editorState.showGrid = showGridInput.checked;
     editorState.snapToGrid = snapGridInput.checked;
     editorState.gridSize = Math.max(8, Math.min(128, Number(gridSizeInput.value) || 32));
-    editorState.activeTool = activeToolInput.value;
     if (zoomValue) zoomValue.textContent = `${Math.round(editorState.camera.zoom * 100)}%`;
     drawEditor(canvas, editorState);
     updatePropertyPanel();
@@ -243,6 +290,8 @@ function updatePropertyPanel() {
     propertyColorInput.value = /^#[0-9a-fA-F]{6}$/.test(object.color || "")
         ? object.color : (DEFAULT_OBJECT_COLORS[object.type] || "#ffffff");
     propertyColorValue.textContent = propertyColorInput.value.toUpperCase();
+    propertySpikeRotationWrap.hidden = object.type !== "spike";
+    propertySpikeRotationInput.value = String(object.type === "spike" ? (object.rotation ?? (object.flipped ? 180 : 0)) : 0);
 }
 
 function updateLevelSettingsPanel() {
@@ -280,7 +329,7 @@ function validateImportedLevel(level) {
     const ids = new Set();
     for (const object of level.objects) {
         if (!object || typeof object !== "object" ||
-            !["platform", "spike", "spawn", "goal"].includes(object.type)) {
+            !["platform", "spike", "spawn", "checkpoint", "goal"].includes(object.type)) {
             throw new Error("物件資料或物件類型不正確。");
         }
         if (typeof object.id !== "string" || !object.id || ids.has(object.id)) {
@@ -291,6 +340,11 @@ function validateImportedLevel(level) {
             throw new Error(`物件 ${object.id} 的顏色必須是六位數 HEX 色碼。`);
         }
         object.color = object.color || DEFAULT_OBJECT_COLORS[object.type];
+        if (object.type === "spike") {
+            const oldRotation = object.rotation ?? (object.flipped ? 180 : 0);
+            object.rotation = [0, 90, 180, 270].includes(Number(oldRotation)) ? Number(oldRotation) : 0;
+            delete object.flipped;
+        }
         for (const key of ["x", "y", "width", "height"]) {
             if (!Number.isFinite(Number(object[key]))) {
                 throw new Error(`物件 ${object.id} 的 ${key} 不是有效數字。`);
@@ -317,7 +371,17 @@ function startPan(event) {
 showGridInput.addEventListener("change", updateAndDraw);
 snapGridInput.addEventListener("change", updateAndDraw);
 gridSizeInput.addEventListener("change", updateAndDraw);
-activeToolInput.addEventListener("change", updateAndDraw);
+for (const button of editorToolButtons) {
+    button.addEventListener("click", () => {
+        editorState.activeTool = button.dataset.editorTool;
+        for (const toolButton of editorToolButtons) {
+            const isActive = toolButton === button;
+            toolButton.classList.toggle("is-active", isActive);
+            toolButton.setAttribute("aria-pressed", String(isActive));
+        }
+        updateAndDraw();
+    });
+}
 
 function zoomFromCenter(factor) {
     const center = { x: canvas.width / 2, y: canvas.height / 2 };
@@ -535,6 +599,22 @@ function deleteSelectedObjects() {
 deleteButton.addEventListener("click", deleteSelectedObjects);
 
 window.addEventListener("keydown", (event) => {
+    const isShortcut = event.ctrlKey || event.metaKey;
+    if (!isShortcut || event.altKey) return;
+
+    const key = event.key.toLowerCase();
+    if (key !== "c" && key !== "v") return;
+
+    const target = event.target;
+    if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement || target?.isContentEditable) return;
+
+    event.preventDefault();
+    if (key === "c") copySelectedObject();
+    else pasteCopiedObject();
+});
+
+window.addEventListener("keydown", (event) => {
     if (event.key !== "Delete") return;
     const target = event.target;
     if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement ||
@@ -637,7 +717,10 @@ applyPropertiesButton.addEventListener("click", () => {
     }
     recordChange();
     Object.assign(object, values, { color });
-    status.textContent = "已更新物件位置、大小與顏色。";
+    if (object.type === "spike") object.rotation = Number(propertySpikeRotationInput.value);
+    status.textContent = object.type === "spike"
+        ? "已更新物件位置、大小、顏色與尖刺角度。"
+        : "已更新物件位置、大小與顏色。";
     updateAndDraw();
 });
 
@@ -712,7 +795,10 @@ testButton.addEventListener("click", () => {
     try {
         validateImportedLevel(editorState.level);
         sessionStorage.setItem("parkour_test_level", JSON.stringify(editorState.level));
-        window.location.href = "/game?source=editor";
+        const testUrl = new URL("/game", window.location.origin);
+        testUrl.searchParams.set("source", "editor");
+        if (editorState.level.id) testUrl.searchParams.set("level", editorState.level.id);
+        window.location.href = testUrl.href;
     } catch (error) {
         status.textContent = `無法測試：${error.message}`;
     }

@@ -5,11 +5,12 @@ from pathlib import Path
 from uuid import uuid4
 
 SAFE_ID = re.compile(r"^[a-zA-Z0-9_-]{1,64}$")
-ALLOWED_OBJECT_TYPES = {"platform", "spike", "spawn", "goal"}
+ALLOWED_OBJECT_TYPES = {"platform", "spike", "spawn", "checkpoint", "goal"}
 DEFAULT_OBJECT_COLORS = {
     "platform": "#60a5fa",
     "spike": "#fb7185",
     "spawn": "#a3e635",
+    "checkpoint": "#22d3ee",
     "goal": "#facc15",
 }
 SAFE_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
@@ -87,7 +88,7 @@ def validate_level(data):
         if not isinstance(color, str) or not SAFE_COLOR.fullmatch(color):
             raise ValueError(f"{label}的顏色格式不正確，請使用 #RRGGBB。")
 
-        normalized_objects.append({
+        normalized_object = {
             "id": object_id,
             "type": object_type,
             "color": color.lower(),
@@ -95,7 +96,15 @@ def validate_level(data):
             "y": y,
             "width": object_width,
             "height": object_height,
-        })
+        }
+        if object_type == "spike":
+            # 舊版 flipped=True 代表尖刺朝下，轉換成 180 度。
+            old_rotation = item.get("rotation", 180 if item.get("flipped") else 0)
+            rotation = _number(old_rotation, f"{label}尖刺角度", 0, 270)
+            if rotation not in {0, 90, 180, 270}:
+                raise ValueError(f"{label}尖刺角度只能是 0、90、180 或 270。")
+            normalized_object["rotation"] = int(rotation)
+        normalized_objects.append(normalized_object)
 
     try:
         version = int(data.get("version", 1))

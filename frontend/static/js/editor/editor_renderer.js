@@ -1,10 +1,3 @@
-function shadeColor(hex, factor = 0.48) {
-    const value = Number.parseInt(hex.slice(1), 16);
-    const red = Math.round(((value >> 16) & 255) * factor);
-    const green = Math.round(((value >> 8) & 255) * factor);
-    const blue = Math.round((value & 255) * factor);
-    return `#${[red, green, blue].map((part) => part.toString(16).padStart(2, "0")).join("")}`;
-}
 
 export function drawEditor(canvas, state) {
     const context = canvas.getContext("2d");
@@ -50,18 +43,48 @@ export function drawEditor(canvas, state) {
             platform: "#60a5fa",
             spike: "#fb7185",
             spawn: "#a3e635",
+            checkpoint: "#22d3ee",
             goal: "#facc15",
         };
         context.fillStyle = object.color || defaultColors[object.type] || "#ffffff";
-        context.fillRect(object.x, object.y, object.width, object.height);
-        if (object.type === "spike") {
-            context.fillStyle = shadeColor(object.color || "#fb7185");
+        if (object.type === "checkpoint") {
+            const poleX = object.x + object.width * 0.28;
+            context.save();
+            context.strokeStyle = object.color || defaultColors.checkpoint;
+            context.fillStyle = object.color || defaultColors.checkpoint;
+            context.lineWidth = Math.max(2, 4 / state.camera.zoom);
             context.beginPath();
-            context.moveTo(object.x, object.y + object.height);
-            context.lineTo(object.x + object.width / 2, object.y);
-            context.lineTo(object.x + object.width, object.y + object.height);
+            context.moveTo(poleX - object.width * 0.18, object.y + object.height);
+            context.lineTo(poleX + object.width * 0.18, object.y + object.height);
+            context.moveTo(poleX, object.y + object.height);
+            context.lineTo(poleX, object.y + object.height * 0.1);
+            context.stroke();
+            context.beginPath();
+            context.moveTo(poleX, object.y + object.height * 0.12);
+            context.lineTo(object.x + object.width * 0.92, object.y + object.height * 0.24);
+            context.lineTo(poleX, object.y + object.height * 0.44);
             context.closePath();
             context.fill();
+            context.restore();
+        } else if (object.type === "spike") {
+            const centerX = object.x + object.width / 2;
+            const centerY = object.y + object.height / 2;
+            const rotation = ((Number(object.rotation ?? (object.flipped ? 180 : 0)) % 360) + 360) % 360;
+            const sideways = rotation === 90 || rotation === 270;
+            const triangleWidth = sideways ? object.height : object.width;
+            const triangleHeight = sideways ? object.width : object.height;
+            context.save();
+            context.translate(centerX, centerY);
+            context.rotate(rotation * Math.PI / 180);
+            context.beginPath();
+            context.moveTo(-triangleWidth / 2, triangleHeight / 2);
+            context.lineTo(0, -triangleHeight / 2);
+            context.lineTo(triangleWidth / 2, triangleHeight / 2);
+            context.closePath();
+            context.fill();
+            context.restore();
+        } else {
+            context.fillRect(object.x, object.y, object.width, object.height);
         }
         if (selected) {
             context.strokeStyle = "#ffffff";

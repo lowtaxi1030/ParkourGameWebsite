@@ -66,3 +66,62 @@ def test_save_level_rejects_duplicate_object_ids(tmp_path):
         assert False, "應拒絕重複的物件 ID"
     except ValueError as error:
         assert "重複" in str(error)
+
+
+def test_spike_rotation_is_saved_and_loaded(tmp_path):
+    data = {
+        "metadata": {"name": "Spike Rotation"},
+        "settings": {"width": 640, "height": 480},
+        "objects": [{
+            "id": "spike_1", "type": "spike", "x": 100, "y": 100,
+            "width": 32, "height": 32, "rotation": 270,
+        }],
+    }
+    saved = save_level(tmp_path, data)
+    loaded = load_level(tmp_path, saved["id"])
+    assert loaded["objects"][0]["rotation"] == 270
+
+
+def test_checkpoint_object_is_saved_and_loaded(tmp_path):
+    data = {
+        "metadata": {"name": "Checkpoint Level"},
+        "settings": {"width": 640, "height": 480},
+        "objects": [{
+            "id": "checkpoint_1", "type": "checkpoint", "x": 100, "y": 100,
+            "width": 32, "height": 64,
+        }],
+    }
+    saved = save_level(tmp_path, data)
+    loaded = load_level(tmp_path, saved["id"])
+    assert loaded["objects"][0]["type"] == "checkpoint"
+    assert loaded["objects"][0]["color"] == "#22d3ee"
+
+
+def test_legacy_flipped_spike_is_migrated_to_rotation(tmp_path):
+    data = {
+        "metadata": {"name": "Legacy Spike"},
+        "settings": {"width": 640, "height": 480},
+        "objects": [{
+            "id": "spike_legacy", "type": "spike", "x": 100, "y": 100,
+            "width": 32, "height": 32, "flipped": True,
+        }],
+    }
+    saved = save_level(tmp_path, data)
+    assert saved["objects"][0]["rotation"] == 180
+    assert "flipped" not in saved["objects"][0]
+
+
+def test_spike_rotation_rejects_unsupported_angle(tmp_path):
+    data = {
+        "metadata": {"name": "Bad Spike Rotation"},
+        "settings": {"width": 640, "height": 480},
+        "objects": [{
+            "id": "spike_bad", "type": "spike", "x": 100, "y": 100,
+            "width": 32, "height": 32, "rotation": 45,
+        }],
+    }
+    try:
+        save_level(tmp_path, data)
+        assert False, "應拒絕不支援的尖刺角度"
+    except ValueError as error:
+        assert "只能是 0、90、180 或 270" in str(error)

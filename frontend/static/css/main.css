@@ -28,7 +28,11 @@ a:hover { text-decoration: underline; }
     background: #111827dd;
 }
 .brand { color: var(--text); font-weight: 800; font-size: 1.15rem; }
-nav { display: flex; gap: 22px; }
+nav { display: flex; align-items: center; gap: 8px; }
+nav a { padding: 9px 13px; border: 1px solid transparent; border-radius: 9px; color: var(--muted); font-weight: 650; transition: background .16s ease, color .16s ease, border-color .16s ease; }
+nav a:hover, nav a[aria-current="page"] { border-color: var(--border); background: var(--panel-light); color: var(--text); text-decoration: none; }
+nav a[aria-current="page"] { border-color: #a3e63555; color: var(--accent); }
+nav a:focus-visible, .brand:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .page-content { width: min(1100px, 92vw); margin: 48px auto; }
 .hero { padding: 55px 0 65px; max-width: 720px; }
 .hero h1 { font-size: clamp(2.2rem, 6vw, 4rem); margin: 8px 0 16px; }
@@ -45,7 +49,8 @@ nav { display: flex; gap: 22px; }
 .panel p, .hint { color: var(--muted); line-height: 1.7; }
 @media (max-width: 700px) {
     .site-header { padding: 14px 4vw; align-items: flex-start; gap: 12px; flex-direction: column; }
-    nav { gap: 16px; }
+    nav { flex-wrap: wrap; gap: 4px; }
+    nav a { padding: 8px 11px; }
     .feature-grid { grid-template-columns: 1fr; }
     .page-content { margin-top: 28px; }
 }
