@@ -4,12 +4,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Parkour Studio{% endblock %}</title>
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/ParkorStudioLogo.png') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
     {% block styles %}{% endblock %}
 </head>
 <body>
     <header class="site-header">
-        <a class="brand" href="{{ url_for('pages.home') }}">Parkour Studio</a>
+        <a class="brand" href="{{ url_for('pages.home') }}">
+            <img class="brand-mark" src="{{ url_for('static', filename='images/ParkorStudioLogo.png') }}" alt="" width="40" height="40">
+            <span>Parkour Studio</span>
+        </a>
         <nav aria-label="主要導覽">
             <a href="{{ url_for('pages.home') }}"{% if request.path == url_for('pages.home') %} aria-current="page"{% endif %}>首頁</a>
             <a href="{{ url_for('pages.levels_page') }}"{% if request.path == url_for('pages.levels_page') %} aria-current="page"{% endif %}>關卡</a>
