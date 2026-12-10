@@ -176,12 +176,14 @@ def list_levels(levels_dir):
                 })
             except (OSError, json.JSONDecodeError):
                 continue
-    seen = set()
+    seen = {}
     unique_results = []
     for level in results:
         if level["id"] not in seen:
-            seen.add(level["id"])
+            seen[level["id"]] = len(unique_results)
             unique_results.append(level)
+        elif level["source"] == "user":
+            unique_results[seen[level["id"]]] = level
     return unique_results
 
 
@@ -211,3 +213,15 @@ def save_level(levels_dir, data):
         encoding="utf-8",
     )
     return normalized
+
+
+def delete_level(levels_dir, level_id):
+    if not isinstance(level_id, str) or not SAFE_ID.fullmatch(level_id):
+        return False
+
+    file_path = Path(levels_dir) / "user" / f"{level_id}.json"
+    try:
+        file_path.unlink()
+    except FileNotFoundError:
+        return False
+    return True

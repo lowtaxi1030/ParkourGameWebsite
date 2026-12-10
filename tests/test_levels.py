@@ -27,6 +27,33 @@ def test_level_api_lists_example_and_rejects_invalid_payload(tmp_path, monkeypat
     assert "關卡" in bad_response.get_json()["error"]
 
 
+def test_delete_api_removes_user_levels_but_preserves_examples(tmp_path):
+    examples = tmp_path / "examples"
+    examples.mkdir()
+    (examples / "demo.json").write_text(
+        '{"metadata":{"name":"Demo"},"settings":{"width":320},"objects":[]}',
+        encoding="utf-8",
+    )
+    saved = save_level(tmp_path, {
+        "id": "my_level",
+        "metadata": {"name": "My Level"},
+        "settings": {"width": 640, "height": 480},
+        "objects": [],
+    })
+
+    app = create_app()
+    app.config["TESTING"] = True
+    app.config["LEVELS_DIR"] = tmp_path
+    client = app.test_client()
+
+    response = client.delete(f"/api/levels/{saved['id']}")
+
+    assert response.status_code == 200
+    assert not (tmp_path / "user" / "my_level.json").exists()
+    assert client.get("/api/levels/demo").status_code == 200
+    assert client.delete("/api/levels/demo").status_code == 404
+
+
 def test_save_level_rejects_invalid_object(tmp_path):
     data = {
         "metadata": {"name": "Bad Level"},

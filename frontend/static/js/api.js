@@ -16,3 +16,6 @@ export const saveLevel = (level) => fetchJSON("/api/levels/", {
     method: "POST",
     body: JSON.stringify(level),
 });
+export const deleteLevel = (id) => fetchJSON(`/api/levels/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+});

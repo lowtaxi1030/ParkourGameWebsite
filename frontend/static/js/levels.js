@@ -1,4 +1,4 @@
-import { getLevels } from "./api.js";
+import { deleteLevel, getLevels } from "./api.js";
 
 const list = document.querySelector("#level-list");
 
@@ -29,6 +29,26 @@ async function renderLevels() {
             edit.href = `/editor?level=${encodeURIComponent(level.id)}`;
             edit.textContent = "編輯";
             actions.append(play, edit);
+            if (level.source === "user") {
+                const remove = document.createElement("button");
+                remove.className = "button danger";
+                remove.type = "button";
+                remove.textContent = "刪除";
+                remove.setAttribute("aria-label", `刪除關卡：${level.name}`);
+                remove.addEventListener("click", async () => {
+                    if (!window.confirm(`確定要刪除關卡「${level.name}」嗎？此操作無法復原。`)) return;
+                    remove.disabled = true;
+                    try {
+                        await deleteLevel(level.id);
+                    } catch (error) {
+                        remove.disabled = false;
+                        list.textContent = `刪除失敗：${error.message}`;
+                        return;
+                    }
+                    await renderLevels();
+                });
+                actions.append(remove);
+            }
             item.append(title, author, actions);
             list.append(item);
         }
