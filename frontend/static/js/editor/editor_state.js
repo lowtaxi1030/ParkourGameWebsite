@@ -5,7 +5,7 @@ export function createEditorState(level) {
         activeTool: "select",
         showGrid: true,
         snapToGrid: true,
-        gridSize: 32,
+        gridWidth: 32,
         camera: { x: 0, y: 0 },
     };
 }

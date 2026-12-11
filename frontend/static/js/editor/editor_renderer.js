@@ -18,7 +18,7 @@ export function drawEditor(canvas, state) {
     context.scale(state.camera.zoom, state.camera.zoom);
 
     if (state.showGrid) {
-        const size = state.gridSize;
+        const size = state.gridWidth;
         context.beginPath();
         context.strokeStyle = "rgba(180, 200, 225, 0.13)";
         context.lineWidth = 1 / state.camera.zoom;
@@ -158,6 +158,16 @@ export function drawEditor(canvas, state) {
             context.textBaseline = "middle";
             context.fillText("↻", handleX, handleY);
         }
+    }
+    if (state.selectionRect) {
+        const { x, y, width: rectWidth, height: rectHeight } = state.selectionRect;
+        context.fillStyle = "rgba(84, 214, 232, 0.14)";
+        context.fillRect(x, y, rectWidth, rectHeight);
+        context.strokeStyle = "#54d6e8";
+        context.lineWidth = 1 / state.camera.zoom;
+        context.setLineDash([6 / state.camera.zoom, 4 / state.camera.zoom]);
+        context.strokeRect(x, y, rectWidth, rectHeight);
+        context.setLineDash([]);
     }
     context.restore();
 

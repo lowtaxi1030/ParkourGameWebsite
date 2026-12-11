@@ -114,6 +114,9 @@
 .empty-icon { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 12px; border: 1px solid #53627a; border-radius: 14px; background: #293950; color: var(--editor-orange); font-size: 1.5rem; }
 .property-empty-state strong { color: #dce6f3; font-size: .9rem; }
 .property-empty-state p { max-width: 205px; margin: 7px 0 0; color: var(--editor-muted); font-size: .78rem; line-height: 1.7; }
+.property-selection-count { margin: 0; color: #dce6f3; font-size: .9rem; font-weight: 750; }
+.property-multiple-hint { margin: 7px 0 0; color: var(--editor-muted); font-size: .76rem; line-height: 1.6; }
+.property-multi-color-toggle { margin-top: 12px; }
 .property-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 10px; margin-top: 12px; }
 .btn-apply { width: 100%; margin-top: 14px; background: #245a67; border-color: #347d8a; color: #c7fbff; }
 .btn-apply:hover { background: #2d7180; box-shadow: 0 5px 18px #22d3ee20; }

@@ -32,7 +32,7 @@
         <div class="setting-divider"></div>
         <label class="toggle-field"><input id="show-grid" type="checkbox" checked><span class="toggle-ui"></span><span>顯示格線</span></label>
         <label class="toggle-field"><input id="snap-grid" type="checkbox" checked><span class="toggle-ui"></span><span>格線吸附</span></label>
-        <label class="field-group grid-size-field"><span>格子大小</span><span class="input-with-unit"><input id="grid-size" type="number" min="8" max="128" value="32"><small>px</small></span></label>
+        <label class="field-group grid-size-field"><span>格子寬度</span><span class="input-with-unit"><input id="grid-width" type="number" min="8" max="128" value="32"><small>px</small></span></label>
     </section>
 
     <section class="editor-tools panel-card" aria-label="編輯工具">
@@ -84,7 +84,7 @@
             <div class="world-settings-grid">
                 <label class="field-group"><span>關卡寬度</span><span class="input-with-unit"><input id="level-width" type="number" min="320" max="100000" step="1"><small>px</small></span></label>
                 <label class="field-group"><span>關卡高度</span><span class="input-with-unit"><input id="level-height" type="number" min="320" max="20000" step="1"><small>px</small></span></label>
-                <label class="field-group"><span>基本格子大小</span><span class="input-with-unit"><input id="level-tile-size" type="number" min="8" max="256" step="1"><small>px</small></span></label>
+                <label class="field-group"><span>基本格子寬度</span><span class="input-with-unit"><input id="level-tile-size" type="number" min="8" max="256" step="1"><small>px</small></span></label>
                 <label class="field-group"><span>重力</span><span class="input-with-unit"><input id="level-gravity" type="number" min="0" max="5000" step="10"><small>px/s²</small></span></label>
                 <label class="field-group"><span>角色移動速度</span><span class="input-with-unit"><input id="level-move-speed" type="number" min="50" max="1000" step="10"><small>px/s</small></span></label>
                 <label class="field-group"><span>角色跳躍力度</span><span class="input-with-unit"><input id="level-jump-strength" type="number" min="100" max="1500" step="10"><small>px/s</small></span></label>
@@ -116,6 +116,19 @@
                 <strong>尚未選取物件</strong>
                 <p>在畫布上點選物件，即可調整它的位置與大小。</p>
             </div>
+            <div id="property-multiple" hidden>
+                <p id="property-selection-count" class="property-selection-count"></p>
+                <p class="property-multiple-hint">位移為所有選取物件共同移動的距離；寬高留白表示不變。</p>
+                <div class="property-grid">
+                    <label class="field-group"><span>X 位移 (px)</span><input id="property-multi-x" type="number" step="1" value="0"></label>
+                    <label class="field-group"><span>Y 位移 (px)</span><input id="property-multi-y" type="number" step="1" value="0"></label>
+                    <label class="field-group"><span>統一寬度 (px)</span><input id="property-multi-width" type="number" min="8" step="1" placeholder="不變"></label>
+                    <label class="field-group"><span>統一高度 (px)</span><input id="property-multi-height" type="number" min="8" step="1" placeholder="不變"></label>
+                </div>
+                <label class="toggle-field property-multi-color-toggle"><input id="property-multi-apply-color" type="checkbox"><span class="toggle-ui"></span><span>套用相同顏色</span></label>
+                <label class="field-group property-color-field"><span>物件顏色</span><span class="color-input-wrap"><input id="property-multi-color" type="color" value="#60a5fa"><span id="property-multi-color-value">#60A5FA</span></span></label>
+                <button id="apply-multiple-properties" class="btn btn-apply" type="button">套用至全部選取物件</button>
+            </div>
             <div id="property-fields" hidden>
                 <label class="field-group"><span>物件類型</span><input id="property-type" type="text" readonly></label>
                 <label class="field-group property-color-field"><span>物件顏色</span><span class="color-input-wrap"><input id="property-color" type="color" value="#60a5fa"><span id="property-color-value">#60A5FA</span></span></label>
@@ -128,13 +141,13 @@
                 </div>
                 <button id="apply-properties" class="btn btn-apply" type="button">套用變更</button>
             </div>
-            <div class="property-tip"><span>i</span><p>也可以使用方向鍵微調選取物件，按住 Shift 可加快移動。</p></div>
+            <div class="property-tip"><span>i</span><p>Shift + 拖曳可框選物件；也可使用方向鍵微調單一物件，按住 Shift 可加快移動。</p></div>
         </details>
     </section>
 
     <div class="editor-bottom-row">
         <p class="hint editor-status" id="editor-status" role="status" aria-live="polite">編輯內容會自動保存到這台裝置；按「儲存關卡」可另外保存到關卡列表。</p>
-        <div class="keyboard-hints"><span><kbd>Space</kbd> 平移</span><span><kbd>滾輪</kbd> 縮放</span><span><kbd>方向鍵</kbd> 微調</span><span><kbd>Delete</kbd> 刪除物件</span></div>
+        <div class="keyboard-hints"><span><kbd>Space</kbd> 平移</span><span><kbd>滾輪</kbd> 縮放</span><span><kbd>Shift + 拖曳</kbd> 框選</span><span><kbd>方向鍵</kbd> 微調</span><span><kbd>Delete</kbd> 刪除物件</span></div>
     </div>
 </div>
 {% endblock %}

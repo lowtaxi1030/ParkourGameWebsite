@@ -1,9 +1,9 @@
 import { snapToGrid } from "../../shared/coordinate.js";
 
-export function applySnapping(position, gridSize, enabled) {
+export function applySnapping(position, gridWidth, enabled) {
     if (!enabled) return { ...position };
     return {
-        x: snapToGrid(position.x, gridSize),
-        y: snapToGrid(position.y, gridSize),
+        x: snapToGrid(position.x, gridWidth),
+        y: snapToGrid(position.y, gridWidth),
     };
 }

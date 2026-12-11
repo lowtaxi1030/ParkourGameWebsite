@@ -1,0 +1,79 @@
+{
+  "id": "15b40125b4fc",
+  "version": 1,
+  "metadata": {
+    "name": "跑酷關卡3 - 巨人世界",
+    "author": "Player",
+    "description": ""
+  },
+  "settings": {
+    "width": 3200,
+    "height": 960,
+    "tile_size": 32,
+    "gravity": 980.0,
+    "move_speed": 150.0,
+    "jump_strength": 320.0
+  },
+  "objects": [
+    {
+      "id": "spawn_e42c1003",
+      "type": "spawn",
+      "color": "#a3e635",
+      "x": 224.0,
+      "y": 176.0,
+      "width": 8.0,
+      "height": 15.0,
+      "rotation": 0
+    },
+    {
+      "id": "platform_dbb04703",
+      "type": "platform",
+      "color": "#60a5fa",
+      "x": 192.0,
+      "y": 192.0,
+      "width": 128.0,
+      "height": 32.0,
+      "rotation": 0
+    },
+    {
+      "id": "spike_890ee644",
+      "type": "spike",
+      "color": "#ae00ff",
+      "x": 288.0,
+      "y": 160.0,
+      "width": 32.0,
+      "height": 32.0,
+      "rotation": 0
+    },
+    {
+      "id": "platform_5745aae8",
+      "type": "platform",
+      "color": "#60a5fa",
+      "x": 320.0,
+      "y": 224.0,
+      "width": 128.0,
+      "height": 32.0,
+      "rotation": 0
+    },
+    {
+      "id": "spike_415c7fc1",
+      "type": "spike",
+      "color": "#ae00ff",
+      "x": 384.0,
+      "y": 192.0,
+      "width": 32.0,
+      "height": 32.0,
+      "rotation": 0
+    },
+    {
+      "id": "platform_17cf37a9",
+      "type": "platform",
+      "color": "#60a5fa",
+      "x": 160.0,
+      "y": 128.0,
+      "width": 32.0,
+      "height": 96.0,
+      "rotation": 0
+    }
+  ]
+}

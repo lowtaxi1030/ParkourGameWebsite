@@ -1,5 +1,6 @@
 import { getLevel } from "../api.js";
 import { getObjectBounds, getObjectRotation } from "../shared/object_geometry.js";
+import { PLAYER_SIZE } from "../shared/config.js";
 
 const canvas = document.querySelector("#game-canvas");
 const context = canvas?.getContext("2d");
@@ -73,8 +74,8 @@ function resetGame(message = "") {
     player = {
         x: respawnPoint.x,
         y: respawnPoint.y,
-        width: 30,
-        height: 52,
+        width: spawnBounds?.width ?? PLAYER_SIZE.width,
+        height: spawnBounds?.height ?? PLAYER_SIZE.height,
         vx: 0,
         vy: 0,
         grounded: false,

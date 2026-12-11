@@ -4,11 +4,12 @@ import { drawEditor } from "./editor_renderer.js";
 import { getScreenPoint, panCamera, screenToWorld, zoomAt } from "./editor_camera.js";
 import { applySnapping } from "./grid/snapping.js";
 import { getObjectBounds, getObjectRotation, setObjectBoundsPosition } from "../shared/object_geometry.js";
+import { PLAYER_SIZE } from "../shared/config.js";
 
 const canvas = document.querySelector("#editor-canvas");
 const showGridInput = document.querySelector("#show-grid");
 const snapGridInput = document.querySelector("#snap-grid");
-const gridSizeInput = document.querySelector("#grid-size");
+const gridWidthInput = document.querySelector("#grid-width");
 const editorToolButtons = document.querySelectorAll("[data-editor-tool]");
 const levelNameInput = document.querySelector("#level-name");
 const saveButton = document.querySelector("#save-level");
@@ -26,6 +27,18 @@ const importButton = document.querySelector("#import-level");
 const importFileInput = document.querySelector("#import-level-file");
 const propertyEmpty = document.querySelector("#property-empty");
 const propertyFields = document.querySelector("#property-fields");
+const propertyMultiple = document.querySelector("#property-multiple");
+const propertySelectionCount = document.querySelector("#property-selection-count");
+const multiPropertyInputs = {
+    x: document.querySelector("#property-multi-x"),
+    y: document.querySelector("#property-multi-y"),
+    width: document.querySelector("#property-multi-width"),
+    height: document.querySelector("#property-multi-height"),
+};
+const multiApplyColorInput = document.querySelector("#property-multi-apply-color");
+const multiColorInput = document.querySelector("#property-multi-color");
+const multiColorValue = document.querySelector("#property-multi-color-value");
+const applyMultiplePropertiesButton = document.querySelector("#apply-multiple-properties");
 const propertyInputs = {
     type: document.querySelector("#property-type"),
     x: document.querySelector("#property-x"),
@@ -53,19 +66,22 @@ const editorState = {
     camera: { x: 0, y: 0, zoom: 1 },
     showGrid: true,
     snapToGrid: true,
-    gridSize: 32,
+    gridWidth: 32,
     activeTool: "select",
     selectedObjectIds: [],
+    selectionRect: null,
 };
 
 const history = [];
 const future = [];
 let autosaveTimer = null;
 let drag = null;
+let selectionDrag = null;
 let hoverHandle = null;
 let panDrag = null;
 let spacePressed = false;
 let copiedObject = null;
+let propertyPanelSelectionKey = "";
 
 const HANDLE_SIZE = 12;
 const MIN_OBJECT_SIZE = 8;
@@ -175,7 +191,7 @@ function pasteCopiedObject() {
         return;
     }
 
-    const offset = editorState.snapToGrid ? editorState.gridSize : 32;
+    const offset = editorState.snapToGrid ? editorState.gridWidth : 32;
     const object = cloneObject(copiedObject);
     object.id = createObjectId(object.type);
     if (object.type === "portal_exit") object.portal_id = getNextPortalExitId();
@@ -197,11 +213,17 @@ function pasteCopiedObject() {
 }
 
 function getObjectSize(type) {
-    const tileSize = editorState.level.settings.tile_size || 32;
+    const tileSize = editorState.gridWidth;
     const widthLimit = editorState.level.settings.width;
     const heightLimit = editorState.level.settings.height;
+    if (type === "spawn") {
+        return {
+            width: Math.min(PLAYER_SIZE.width, widthLimit),
+            height: Math.min(PLAYER_SIZE.height, heightLimit),
+        };
+    }
     let width = type === "platform" ? tileSize * 4 : tileSize;
-    let height = ["spawn", "checkpoint", "portal_entry", "portal_exit", "goal"].includes(type)
+    let height = ["checkpoint", "portal_entry", "portal_exit", "goal"].includes(type)
         ? tileSize * 2
         : tileSize;
     return {
@@ -305,7 +327,7 @@ function updateAndDraw() {
     scheduleDraftSave();
     editorState.showGrid = showGridInput.checked;
     editorState.snapToGrid = snapGridInput.checked;
-    editorState.gridSize = Math.max(8, Math.min(128, Number(gridSizeInput.value) || 32));
+    editorState.gridWidth = Math.max(8, Math.min(128, Number(gridWidthInput.value) || 32));
     if (zoomValue) zoomValue.textContent = `${Math.round(editorState.camera.zoom * 100)}%`;
     drawEditor(canvas, editorState);
     updatePropertyPanel();
@@ -320,9 +342,27 @@ function getSelectedObject() {
 }
 
 function updatePropertyPanel() {
+    const selectedObjects = editorState.level.objects.filter((object) =>
+        editorState.selectedObjectIds.includes(object.id)
+    );
+    const selectionKey = editorState.selectedObjectIds.join(",");
+    propertyEmpty.hidden = selectedObjects.length > 0;
+    propertyFields.hidden = selectedObjects.length !== 1;
+    propertyMultiple.hidden = selectedObjects.length < 2;
+    if (selectedObjects.length > 1) {
+        propertySelectionCount.textContent = `已選取 ${selectedObjects.length} 個物件`;
+        if (selectionKey !== propertyPanelSelectionKey) {
+            multiPropertyInputs.x.value = "0";
+            multiPropertyInputs.y.value = "0";
+            multiPropertyInputs.width.value = "";
+            multiPropertyInputs.height.value = "";
+            multiApplyColorInput.checked = false;
+        }
+        propertyPanelSelectionKey = selectionKey;
+        return;
+    }
+    propertyPanelSelectionKey = selectionKey;
     const object = getSelectedObject();
-    propertyEmpty.hidden = Boolean(object);
-    propertyFields.hidden = !object;
     const isPortal = object?.type === "portal_entry" || object?.type === "portal_exit";
     propertyPortalIdWrap.hidden = !isPortal;
     if (!object) return;
@@ -432,7 +472,7 @@ function startPan(event) {
 
 showGridInput.addEventListener("change", updateAndDraw);
 snapGridInput.addEventListener("change", updateAndDraw);
-gridSizeInput.addEventListener("change", updateAndDraw);
+gridWidthInput.addEventListener("change", updateAndDraw);
 for (const button of editorToolButtons) {
     button.addEventListener("click", () => {
         editorState.activeTool = button.dataset.editorTool;
@@ -471,6 +511,17 @@ canvas.addEventListener("pointerdown", (event) => {
         return;
     }
     const point = canvasPoint(event);
+    if (editorState.activeTool === "select" && event.shiftKey) {
+        selectionDrag = {
+            start: point,
+            baseIds: [...editorState.selectedObjectIds],
+        };
+        editorState.selectionRect = { x: point.x, y: point.y, width: 0, height: 0 };
+        canvas.style.cursor = "crosshair";
+        updateAndDraw();
+        event.preventDefault();
+        return;
+    }
     const rotatingObject = hitRotationHandle(point);
     if (rotatingObject) {
         const bounds = getObjectBounds(rotatingObject);
@@ -503,7 +554,7 @@ canvas.addEventListener("pointerdown", (event) => {
         recordChange();
         const placement = applySnapping(
             point,
-            editorState.gridSize,
+            editorState.gridWidth,
             editorState.snapToGrid
         );
         const object = createObject(tool, placement.x, placement.y);
@@ -536,10 +587,15 @@ canvas.addEventListener("pointerdown", (event) => {
         updateAndDraw();
         return;
     }
-    editorState.selectedObjectIds = [object.id];
+    if (!editorState.selectedObjectIds.includes(object.id)) {
+        editorState.selectedObjectIds = [object.id];
+    }
     const objectBounds = getObjectBounds(object);
     drag = {
         object: cloneObject(object),
+        objects: editorState.level.objects
+            .filter((item) => editorState.selectedObjectIds.includes(item.id))
+            .map(cloneObject),
         mode: "move",
         offsetX: point.x - objectBounds.x,
         offsetY: point.y - objectBounds.y,
@@ -556,6 +612,18 @@ canvas.addEventListener("pointermove", (event) => {
             panDrag.screenPoint,
             getScreenPoint(canvas, event)
         );
+        updateAndDraw();
+        return;
+    }
+    if (selectionDrag) {
+        const left = Math.min(selectionDrag.start.x, point.x);
+        const top = Math.min(selectionDrag.start.y, point.y);
+        editorState.selectionRect = {
+            x: left,
+            y: top,
+            width: Math.abs(point.x - selectionDrag.start.x),
+            height: Math.abs(point.y - selectionDrag.start.y),
+        };
         updateAndDraw();
         return;
     }
@@ -610,19 +678,42 @@ canvas.addEventListener("pointermove", (event) => {
         return;
     }
     if (object && drag.mode === "move") {
-        const bounds = getObjectBounds(object);
+        const originalObjects = drag.objects;
+        const anchorBounds = getObjectBounds(drag.object);
         const position = applySnapping(
             { x: point.x - drag.offsetX, y: point.y - drag.offsetY },
-            editorState.gridSize,
+            editorState.gridWidth,
             editorState.snapToGrid
         );
-        const left = Math.max(0, Math.min(
-            position.x, editorState.level.settings.width - bounds.width
+        let deltaX = position.x - anchorBounds.x;
+        let deltaY = position.y - anchorBounds.y;
+        const originalBounds = originalObjects.map(getObjectBounds);
+        const groupBounds = {
+            left: Math.min(...originalObjects.map((item, index) =>
+                Math.min(item.x, originalBounds[index].x)
+            )),
+            top: Math.min(...originalObjects.map((item, index) =>
+                Math.min(item.y, originalBounds[index].y)
+            )),
+            right: Math.max(...originalObjects.map((item, index) =>
+                Math.max(item.x + item.width, originalBounds[index].x + originalBounds[index].width)
+            )),
+            bottom: Math.max(...originalObjects.map((item, index) =>
+                Math.max(item.y + item.height, originalBounds[index].y + originalBounds[index].height)
+            )),
+        };
+        deltaX = Math.max(-groupBounds.left, Math.min(
+            deltaX, editorState.level.settings.width - groupBounds.right
         ));
-        const top = Math.max(0, Math.min(
-            position.y, editorState.level.settings.height - bounds.height
+        deltaY = Math.max(-groupBounds.top, Math.min(
+            deltaY, editorState.level.settings.height - groupBounds.bottom
         ));
-        setObjectBoundsPosition(object, left, top);
+        for (const original of originalObjects) {
+            const current = editorState.level.objects.find((item) => item.id === original.id);
+            if (!current) continue;
+            const bounds = getObjectBounds(original);
+            setObjectBoundsPosition(current, bounds.x + deltaX, bounds.y + deltaY);
+        }
         updateAndDraw();
         return;
     }
@@ -631,7 +722,7 @@ canvas.addEventListener("pointermove", (event) => {
         const handle = drag.handle;
         const snappedPoint = applySnapping(
             point,
-            editorState.gridSize,
+            editorState.gridWidth,
             editorState.snapToGrid
         );
         const resizePoint = {
@@ -665,14 +756,40 @@ canvas.addEventListener("pointermove", (event) => {
     }
 });
 
-function endPointerInteraction() {
+function endPointerInteraction(event, canceled = false) {
+    if (selectionDrag) {
+        if (!canceled && event) {
+            const point = canvasPoint(event);
+            const left = Math.min(selectionDrag.start.x, point.x);
+            const top = Math.min(selectionDrag.start.y, point.y);
+            const right = Math.max(selectionDrag.start.x, point.x);
+            const bottom = Math.max(selectionDrag.start.y, point.y);
+            const threshold = 4 / editorState.camera.zoom;
+            if (right - left >= threshold || bottom - top >= threshold) {
+                const enclosedIds = editorState.level.objects
+                    .filter((object) => {
+                        const bounds = getObjectBounds(object);
+                        return bounds.x <= right && bounds.x + bounds.width >= left &&
+                            bounds.y <= bottom && bounds.y + bounds.height >= top;
+                    })
+                    .map((object) => object.id);
+                editorState.selectedObjectIds = [...new Set([
+                    ...selectionDrag.baseIds,
+                    ...enclosedIds,
+                ])];
+            }
+        }
+        selectionDrag = null;
+        editorState.selectionRect = null;
+        updateAndDraw();
+    }
     drag = null;
     panDrag = null;
     canvas.style.cursor = "crosshair";
 }
 
 canvas.addEventListener("pointerup", endPointerInteraction);
-canvas.addEventListener("pointercancel", endPointerInteraction);
+canvas.addEventListener("pointercancel", (event) => endPointerInteraction(event, true));
 
 canvas.addEventListener("wheel", (event) => {
     event.preventDefault();
@@ -786,7 +903,7 @@ window.addEventListener("keydown", (event) => {
     );
     if (!object) return;
 
-    const step = event.shiftKey ? 32 : editorState.snapToGrid ? editorState.gridSize : 1;
+    const step = event.shiftKey ? 32 : editorState.snapToGrid ? editorState.gridWidth : 1;
     recordChange();
     const objectBounds = getObjectBounds(object);
     let position = { x: objectBounds.x, y: objectBounds.y };
@@ -794,7 +911,7 @@ window.addEventListener("keydown", (event) => {
     if (event.key === "ArrowRight") position.x += step;
     if (event.key === "ArrowUp") position.y = Math.max(0, position.y - step);
     if (event.key === "ArrowDown") position.y += step;
-    position = applySnapping(position, editorState.gridSize, editorState.snapToGrid);
+    position = applySnapping(position, editorState.gridWidth, editorState.snapToGrid);
     const left = Math.max(0, Math.min(
         position.x, editorState.level.settings.width - objectBounds.width
     ));
@@ -808,6 +925,10 @@ window.addEventListener("keydown", (event) => {
 
 propertyColorInput.addEventListener("input", () => {
     propertyColorValue.textContent = propertyColorInput.value.toUpperCase();
+});
+
+multiColorInput.addEventListener("input", () => {
+    multiColorValue.textContent = multiColorInput.value.toUpperCase();
 });
 
 applyPropertiesButton.addEventListener("click", () => {
@@ -853,6 +974,73 @@ applyPropertiesButton.addEventListener("click", () => {
         object.portal_id = portalId;
     }
     status.textContent = "已更新物件位置、大小與顏色。";
+    updateAndDraw();
+});
+
+applyMultiplePropertiesButton.addEventListener("click", () => {
+    const selectedObjects = editorState.level.objects.filter((object) =>
+        editorState.selectedObjectIds.includes(object.id)
+    );
+    if (selectedObjects.length < 2) return;
+
+    const deltaX = Number(multiPropertyInputs.x.value);
+    const deltaY = Number(multiPropertyInputs.y.value);
+    const widthValue = multiPropertyInputs.width.value.trim();
+    const heightValue = multiPropertyInputs.height.value.trim();
+    const width = widthValue === "" ? null : Number(widthValue);
+    const height = heightValue === "" ? null : Number(heightValue);
+    if (!Number.isFinite(deltaX) || !Number.isFinite(deltaY) ||
+        (width !== null && (!Number.isFinite(width) || width < MIN_OBJECT_SIZE)) ||
+        (height !== null && (!Number.isFinite(height) || height < MIN_OBJECT_SIZE))) {
+        status.textContent = "多選屬性必須是有效數字，寬高至少要 8。";
+        return;
+    }
+
+    const color = multiColorInput.value;
+    if (multiApplyColorInput.checked && !/^#[0-9a-fA-F]{6}$/.test(color)) {
+        status.textContent = "請選擇有效的物件顏色。";
+        return;
+    }
+    if (deltaX === 0 && deltaY === 0 && width === null && height === null &&
+        !multiApplyColorInput.checked) {
+        status.textContent = "請設定位移、尺寸或勾選套用顏色。";
+        return;
+    }
+
+    const updates = selectedObjects.map((object) => {
+        const proposed = cloneObject(object);
+        const oldBounds = getObjectBounds(object);
+        if (width !== null) proposed.width = width;
+        if (height !== null) proposed.height = height;
+        setObjectBoundsPosition(
+            proposed,
+            oldBounds.x + deltaX,
+            oldBounds.y + deltaY
+        );
+        if (multiApplyColorInput.checked) proposed.color = color;
+        return proposed;
+    });
+    const outsideObject = updates.find((object) => {
+        const bounds = getObjectBounds(object);
+        return object.width < MIN_OBJECT_SIZE || object.height < MIN_OBJECT_SIZE ||
+            object.x < 0 || object.y < 0 ||
+            object.x + object.width > editorState.level.settings.width ||
+            object.y + object.height > editorState.level.settings.height ||
+            bounds.x < 0 || bounds.y < 0 ||
+            bounds.x + bounds.width > editorState.level.settings.width ||
+            bounds.y + bounds.height > editorState.level.settings.height;
+    });
+    if (outsideObject) {
+        status.textContent = `無法套用：物件 ${outsideObject.id} 會超出關卡範圍或尺寸小於 8。`;
+        return;
+    }
+
+    recordChange();
+    for (const update of updates) {
+        const object = editorState.level.objects.find((item) => item.id === update.id);
+        if (object) Object.assign(object, update);
+    }
+    status.textContent = `已套用變更至 ${updates.length} 個物件。`;
     updateAndDraw();
 });
 

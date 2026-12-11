@@ -2,7 +2,7 @@
   "id": "94bc6461415d",
   "version": 1,
   "metadata": {
-    "name": "月球探險",
+    "name": "跑酷關卡2- 月球探險",
     "author": "Player",
     "description": ""
   },
@@ -22,7 +22,8 @@
       "x": 96.0,
       "y": 992.0,
       "width": 128.0,
-      "height": 32.0
+      "height": 32.0,
+      "rotation": 0
     },
     {
       "id": "platform_9260f014",
@@ -31,7 +32,8 @@
       "x": 320.0,
       "y": 992.0,
       "width": 128.0,
-      "height": 32.0
+      "height": 32.0,
+      "rotation": 0
     },
     {
       "id": "platform_2761583d",
@@ -40,7 +42,8 @@
       "x": 512.0,
       "y": 992.0,
       "width": 128.0,
-      "height": 32.0
+      "height": 32.0,
+      "rotation": 0
     },
     {
       "id": "platform_b484f47e",
@@ -49,7 +52,8 @@
       "x": 832.0,
       "y": 992.0,
       "width": 128.0,
-      "height": 32.0
+      "height": 32.0,
+      "rotation": 0
     },
     {
       "id": "spawn_5120a2d3",
@@ -58,7 +62,8 @@
       "x": 96.0,
       "y": 928.0,
       "width": 32.0,
-      "height": 64.0
+      "height": 64.0,
+      "rotation": 0
     },
     {
       "id": "platform_a587521b",
@@ -67,7 +72,8 @@
       "x": 992.0,
       "y": 800.0,
       "width": 32.0,
-      "height": 128.0
+      "height": 128.0,
+      "rotation": 0
     },
     {
       "id": "platform_ceeede6e",
@@ -76,7 +82,8 @@
       "x": 1024.0,
       "y": 672.0,
       "width": 32.0,
-      "height": 128.0
+      "height": 128.0,
+      "rotation": 0
     },
     {
       "id": "platform_c9e2e25b",
@@ -85,7 +92,8 @@
       "x": 1472.0,
       "y": 896.0,
       "width": 128.0,
-      "height": 32.0
+      "height": 32.0,
+      "rotation": 0
     },
     {
       "id": "platform_c47d0c56",
@@ -94,7 +102,8 @@
       "x": 1984.0,
       "y": 1184.0,
       "width": 128.0,
-      "height": 32.0
+      "height": 32.0,
+      "rotation": 0
     },
     {
       "id": "platform_f4217797",
@@ -103,7 +112,8 @@
       "x": 1760.0,
       "y": 1024.0,
       "width": 128.0,
-      "height": 32.0
+      "height": 32.0,
+      "rotation": 0
     },
     {
       "id": "platform_42bdc3db",
@@ -112,7 +122,8 @@
       "x": 1056.0,
       "y": 576.0,
       "width": 32.0,
-      "height": 96.0
+      "height": 96.0,
+      "rotation": 0
     },
     {
       "id": "platform_ff8de6c2",
@@ -121,7 +132,8 @@
       "x": 0.0,
       "y": 416.0,
       "width": 32.0,
-      "height": 992.0
+      "height": 992.0,
+      "rotation": 0
     },
     {
       "id": "platform_e9a86a59",
@@ -130,7 +142,8 @@
       "x": 416.0,
       "y": 704.0,
       "width": 128.0,
-      "height": 32.0
+      "height": 32.0,
+      "rotation": 0
     },
     {
       "id": "platform_5bed3422",
@@ -139,7 +152,8 @@
       "x": 768.0,
       "y": 704.0,
       "width": 16.0,
-      "height": 64.0
+      "height": 64.0,
+      "rotation": 0
     },
     {
       "id": "spike_5d307d93",
@@ -238,7 +252,8 @@
       "x": 2368.0,
       "y": 1184.0,
       "width": 416.0,
-      "height": 32.0
+      "height": 32.0,
+      "rotation": 0
     },
     {
       "id": "spike_b5a81a69",
@@ -257,7 +272,8 @@
       "x": 2176.0,
       "y": 1468.0,
       "width": 128.0,
-      "height": 32.0
+      "height": 32.0,
+      "rotation": 0
     },
     {
       "id": "platform_b4364758",
@@ -266,7 +282,8 @@
       "x": 2176.0,
       "y": 1024.0,
       "width": 128.0,
-      "height": 32.0
+      "height": 32.0,
+      "rotation": 0
     },
     {
       "id": "spike_7713196c",
@@ -355,7 +372,8 @@
       "x": 2368.0,
       "y": 1216.0,
       "width": 32.0,
-      "height": 128.0
+      "height": 128.0,
+      "rotation": 0
     },
     {
       "id": "spike_05dcdc0d",
@@ -384,7 +402,8 @@
       "x": 2432.0,
       "y": 1468.0,
       "width": 64.0,
-      "height": 32.0
+      "height": 32.0,
+      "rotation": 0
     },
     {
       "id": "platform_1a8420c0",
@@ -393,7 +412,8 @@
       "x": 2496.0,
       "y": 1408.0,
       "width": 64.0,
-      "height": 32.0
+      "height": 32.0,
+      "rotation": 0
     },
     {
       "id": "goal_ab4ba80f",
@@ -402,7 +422,8 @@
       "x": 2464.0,
       "y": 1120.0,
       "width": 32.0,
-      "height": 64.0
+      "height": 64.0,
+      "rotation": 0
     },
     {
       "id": "platform_703d3289",
@@ -411,7 +432,8 @@
       "x": 2784.0,
       "y": 1468.0,
       "width": 96.0,
-      "height": 32.0
+      "height": 32.0,
+      "rotation": 0
     },
     {
       "id": "spike_45664a04",
@@ -430,7 +452,18 @@
       "x": 2912.0,
       "y": 1344.0,
       "width": 96.0,
-      "height": 32.0
+      "height": 32.0,
+      "rotation": 0
+    },
+    {
+      "id": "checkpoint_32074c0f",
+      "type": "checkpoint",
+      "color": "#9fdbe5",
+      "x": 2176.0,
+      "y": 1409.0,
+      "width": 32.0,
+      "height": 58.0,
+      "rotation": 0
     }
   ]
 }
