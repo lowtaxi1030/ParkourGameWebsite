@@ -4,7 +4,7 @@ import { drawEditor } from "./editor_renderer.js";
 import { getScreenPoint, panCamera, screenToWorld, zoomAt } from "./editor_camera.js";
 import { applySnapping } from "./grid/snapping.js";
 import { getObjectBounds, getObjectRotation, setObjectBoundsPosition } from "../shared/object_geometry.js";
-import { PLAYER_SIZE } from "../shared/config.js";
+import { GAME_CONFIG, PLAYER_SIZE } from "../shared/config.js";
 
 const canvas = document.querySelector("#editor-canvas");
 const showGridInput = document.querySelector("#show-grid");
@@ -50,6 +50,8 @@ const applyPropertiesButton = document.querySelector("#apply-properties");
 const levelSettingInputs = {
     width: document.querySelector("#level-width"),
     height: document.querySelector("#level-height"),
+    viewport_width: document.querySelector("#level-viewport-width"),
+    viewport_height: document.querySelector("#level-viewport-height"),
     tile_size: document.querySelector("#level-tile-size"),
     gravity: document.querySelector("#level-gravity"),
     move_speed: document.querySelector("#level-move-speed"),
@@ -77,6 +79,7 @@ const future = [];
 let autosaveTimer = null;
 let drag = null;
 let selectionDrag = null;
+let viewportResizeDrag = null;
 let hoverHandle = null;
 let panDrag = null;
 let spacePressed = false;
@@ -136,6 +139,24 @@ function getResizeHandle(point) {
         ) return name;
     }
     return null;
+}
+
+function getViewportFrame() {
+    return {
+        x: editorState.camera.x,
+        y: editorState.camera.y,
+        width: Number(editorState.level.settings.viewport_width) || GAME_CONFIG.canvasWidth,
+        height: Number(editorState.level.settings.viewport_height) || GAME_CONFIG.canvasHeight,
+    };
+}
+
+function isViewportResizeHandle(point) {
+    const frame = getViewportFrame();
+    const radius = HANDLE_SIZE / editorState.camera.zoom;
+    const inset = 32 / editorState.camera.zoom;
+    const handleX = frame.x + frame.width - inset;
+    const handleY = frame.y + frame.height - inset;
+    return Math.hypot(point.x - handleX, point.y - handleY) <= radius;
 }
 
 function snapshot() {
@@ -381,7 +402,16 @@ function updatePropertyPanel() {
 }
 
 function updateLevelSettingsPanel() {
-    const defaults = { width: 3200, height: 960, tile_size: 32, gravity: 980, move_speed: 300, jump_strength: 520 };
+    const defaults = {
+        width: 3200,
+        height: 960,
+        viewport_width: GAME_CONFIG.canvasWidth,
+        viewport_height: GAME_CONFIG.canvasHeight,
+        tile_size: 32,
+        gravity: 980,
+        move_speed: 300,
+        jump_strength: 520,
+    };
     for (const key of Object.keys(levelSettingInputs)) {
         editorState.level.settings[key] ??= defaults[key];
         levelSettingInputs[key].value = editorState.level.settings[key];
@@ -397,15 +427,24 @@ function validateImportedLevel(level) {
         !Array.isArray(level.objects)) {
         throw new Error("關卡必須包含 metadata、settings 與 objects。");
     }
+    level.settings.viewport_width ??= GAME_CONFIG.canvasWidth;
+    level.settings.viewport_height ??= GAME_CONFIG.canvasHeight;
     level.settings.move_speed ??= 300;
     level.settings.jump_strength ??= 520;
-    for (const key of ["width", "height", "tile_size", "gravity", "move_speed", "jump_strength"]) {
+    for (const key of [
+        "width", "height", "viewport_width", "viewport_height",
+        "tile_size", "gravity", "move_speed", "jump_strength",
+    ]) {
         if (!Number.isFinite(Number(level.settings[key]))) {
             throw new Error(`設定值 ${key} 必須是有效數字。`);
         }
     }
     if (Number(level.settings.width) < 320 || Number(level.settings.width) > 100000 ||
         Number(level.settings.height) < 320 || Number(level.settings.height) > 20000 ||
+        Number(level.settings.viewport_width) < GAME_CONFIG.minViewportWidth ||
+        Number(level.settings.viewport_width) > GAME_CONFIG.maxViewportWidth ||
+        Number(level.settings.viewport_height) < GAME_CONFIG.minViewportHeight ||
+        Number(level.settings.viewport_height) > GAME_CONFIG.maxViewportHeight ||
         Number(level.settings.tile_size) < 8 || Number(level.settings.tile_size) > 256 ||
         Number(level.settings.gravity) < 0 || Number(level.settings.gravity) > 5000 ||
         Number(level.settings.move_speed) < 50 || Number(level.settings.move_speed) > 1000 ||
@@ -522,6 +561,18 @@ canvas.addEventListener("pointerdown", (event) => {
         event.preventDefault();
         return;
     }
+    if (editorState.activeTool === "select" && isViewportResizeHandle(point)) {
+        const frame = getViewportFrame();
+        viewportResizeDrag = {
+            start: point,
+            width: frame.width,
+            height: frame.height,
+            changed: false,
+        };
+        canvas.style.cursor = "nwse-resize";
+        event.preventDefault();
+        return;
+    }
     const rotatingObject = hitRotationHandle(point);
     if (rotatingObject) {
         const bounds = getObjectBounds(rotatingObject);
@@ -627,8 +678,45 @@ canvas.addEventListener("pointermove", (event) => {
         updateAndDraw();
         return;
     }
+    if (viewportResizeDrag) {
+        const width = Math.max(
+            GAME_CONFIG.minViewportWidth,
+            Math.min(
+                GAME_CONFIG.maxViewportWidth,
+                Math.round(viewportResizeDrag.width + point.x - viewportResizeDrag.start.x)
+            )
+        );
+        const height = Math.max(
+            GAME_CONFIG.minViewportHeight,
+            Math.min(
+                GAME_CONFIG.maxViewportHeight,
+                Math.round(viewportResizeDrag.height + point.y - viewportResizeDrag.start.y)
+            )
+        );
+        if (width !== Number(editorState.level.settings.viewport_width) ||
+            height !== Number(editorState.level.settings.viewport_height)) {
+            if (!viewportResizeDrag.changed) {
+                recordChange();
+                viewportResizeDrag.changed = true;
+            }
+            editorState.level.settings.viewport_width = width;
+            editorState.level.settings.viewport_height = height;
+            levelSettingInputs.viewport_width.value = width;
+            levelSettingInputs.viewport_height.value = height;
+            status.textContent = `遊戲畫面預覽：${width} × ${height} px`;
+            updateAndDraw();
+        }
+        return;
+    }
     if (!drag) {
-        const rotationObject = hitRotationHandle(point);
+        const viewportHandle = editorState.activeTool === "select" && isViewportResizeHandle(point);
+        const rotationObject = viewportHandle ? null : hitRotationHandle(point);
+        if (viewportHandle) {
+            hoverHandle = null;
+            canvas.style.cursor = "nwse-resize";
+            canvas.title = "拖曳右下角調整遊戲畫面大小";
+            return;
+        }
         hoverHandle = rotationObject ? "rotate" : getResizeHandle(point);
         if (hoverHandle === "rotate") {
             canvas.style.cursor = "grab";
@@ -757,6 +845,7 @@ canvas.addEventListener("pointermove", (event) => {
 });
 
 function endPointerInteraction(event, canceled = false) {
+    viewportResizeDrag = null;
     if (selectionDrag) {
         if (!canceled && event) {
             const point = canvasPoint(event);
@@ -1048,6 +1137,8 @@ applyLevelSettingsButton.addEventListener("click", () => {
     const values = {
         width: Number(levelSettingInputs.width.value),
         height: Number(levelSettingInputs.height.value),
+        viewport_width: Number(levelSettingInputs.viewport_width.value),
+        viewport_height: Number(levelSettingInputs.viewport_height.value),
         tile_size: Number(levelSettingInputs.tile_size.value),
         gravity: Number(levelSettingInputs.gravity.value),
         move_speed: Number(levelSettingInputs.move_speed.value),
@@ -1055,11 +1146,17 @@ applyLevelSettingsButton.addEventListener("click", () => {
     };
     if (!Number.isInteger(values.width) || values.width < 320 || values.width > 100000 ||
         !Number.isInteger(values.height) || values.height < 320 || values.height > 20000 ||
+        !Number.isInteger(values.viewport_width) ||
+        values.viewport_width < GAME_CONFIG.minViewportWidth ||
+        values.viewport_width > GAME_CONFIG.maxViewportWidth ||
+        !Number.isInteger(values.viewport_height) ||
+        values.viewport_height < GAME_CONFIG.minViewportHeight ||
+        values.viewport_height > GAME_CONFIG.maxViewportHeight ||
         !Number.isInteger(values.tile_size) || values.tile_size < 8 || values.tile_size > 256 ||
         !Number.isFinite(values.gravity) || values.gravity < 0 || values.gravity > 5000 ||
         !Number.isFinite(values.move_speed) || values.move_speed < 50 || values.move_speed > 1000 ||
         !Number.isFinite(values.jump_strength) || values.jump_strength < 100 || values.jump_strength > 1500) {
-        status.textContent = "設定超出範圍：寬 320–100000、高 320–20000、格子 8–256、重力 0–5000、移動速度 50–1000、跳躍力度 100–1500。";
+        status.textContent = "設定超出範圍：關卡寬 320–100000、高 320–20000；遊戲畫面寬 320–1920、高 240–1200；格子 8–256；重力 0–5000；移動速度 50–1000；跳躍力度 100–1500。";
         updateLevelSettingsPanel();
         return;
     }

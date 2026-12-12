@@ -60,6 +60,8 @@ def validate_level(data):
 
     width = int(_number(settings.get("width", 3200), "關卡寬度", 320, 100000))
     height = int(_number(settings.get("height", 960), "關卡高度", 320, 20000))
+    viewport_width = int(_number(settings.get("viewport_width", 960), "遊戲畫面寬度", 320, 1920))
+    viewport_height = int(_number(settings.get("viewport_height", 540), "遊戲畫面高度", 240, 1200))
     tile_size = int(_number(settings.get("tile_size", 32), "格子大小", 8, 256))
     gravity = _number(settings.get("gravity", 980), "重力", 0, 5000)
     move_speed = _number(settings.get("move_speed", 300), "角色移動速度", 50, 1000)
@@ -147,6 +149,8 @@ def validate_level(data):
         "settings": {
             "width": width,
             "height": height,
+            "viewport_width": viewport_width,
+            "viewport_height": viewport_height,
             "tile_size": tile_size,
             "gravity": gravity,
             "move_speed": move_speed,

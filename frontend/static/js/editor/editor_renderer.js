@@ -159,6 +159,51 @@ export function drawEditor(canvas, state) {
             context.fillText("↻", handleX, handleY);
         }
     }
+    const viewportWidth = Number(state.level.settings.viewport_width);
+    const viewportHeight = Number(state.level.settings.viewport_height);
+    if (viewportWidth > 0 && viewportHeight > 0) {
+        const frameX = state.camera.x;
+        const frameY = state.camera.y;
+        const frameGradient = context.createLinearGradient(
+            frameX,
+            frameY,
+            frameX + viewportWidth,
+            frameY + viewportHeight
+        );
+        frameGradient.addColorStop(0, "#f97316");
+        frameGradient.addColorStop(1, "#fde047");
+        context.fillStyle = "rgba(249, 115, 22, 0.035)";
+        context.fillRect(frameX, frameY, viewportWidth, viewportHeight);
+        context.strokeStyle = frameGradient;
+        context.lineWidth = 4 / state.camera.zoom;
+        context.strokeRect(frameX, frameY, viewportWidth, viewportHeight);
+        context.fillStyle = "#fde68a";
+        context.font = `bold ${16 / state.camera.zoom}px system-ui`;
+        context.textAlign = "left";
+        context.textBaseline = "top";
+        context.fillText(
+            `遊戲畫面 ${viewportWidth} × ${viewportHeight}`,
+            frameX + 12 / state.camera.zoom,
+            frameY + 88 / state.camera.zoom
+        );
+        const handleSize = 16 / state.camera.zoom;
+        const handleInset = 40 / state.camera.zoom;
+        context.fillStyle = frameGradient;
+        context.fillRect(
+            frameX + viewportWidth - handleInset,
+            frameY + viewportHeight - handleInset,
+            handleSize,
+            handleSize
+        );
+        context.strokeStyle = "#fff7cc";
+        context.lineWidth = 2 / state.camera.zoom;
+        context.strokeRect(
+            frameX + viewportWidth - handleInset,
+            frameY + viewportHeight - handleInset,
+            handleSize,
+            handleSize
+        );
+    }
     if (state.selectionRect) {
         const { x, y, width: rectWidth, height: rectHeight } = state.selectionRect;
         context.fillStyle = "rgba(84, 214, 232, 0.14)";

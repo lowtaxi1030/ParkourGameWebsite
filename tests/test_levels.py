@@ -10,6 +10,37 @@ def test_save_and_load_level(tmp_path):
     saved = save_level(tmp_path, data)
     loaded = load_level(tmp_path, saved["id"])
     assert loaded["metadata"]["name"] == "Test Level"
+    assert loaded["settings"]["viewport_width"] == 960
+    assert loaded["settings"]["viewport_height"] == 540
+
+
+def test_game_viewport_size_is_saved_and_validated(tmp_path):
+    data = {
+        "metadata": {"name": "Viewport Level"},
+        "settings": {
+            "width": 640,
+            "height": 480,
+            "viewport_width": 1280,
+            "viewport_height": 720,
+        },
+        "objects": [],
+    }
+
+    saved = save_level(tmp_path, data)
+    loaded = load_level(tmp_path, saved["id"])
+    assert loaded["settings"]["viewport_width"] == 1280
+    assert loaded["settings"]["viewport_height"] == 720
+
+    for key, value in (("viewport_width", 1921), ("viewport_height", 1201)):
+        try:
+            invalid_data = {
+                **data,
+                "settings": {**data["settings"], key: value},
+            }
+            save_level(tmp_path, invalid_data)
+            assert False, f"應拒絕超出範圍的遊戲畫面設定：{key}={value}"
+        except ValueError as error:
+            assert "不可大於" in str(error)
 
 
 def test_level_api_lists_example_and_rejects_invalid_payload(tmp_path, monkeypatch):

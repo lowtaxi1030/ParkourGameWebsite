@@ -1,6 +1,6 @@
 import { getLevel } from "../api.js";
 import { getObjectBounds, getObjectRotation } from "../shared/object_geometry.js";
-import { PLAYER_SIZE } from "../shared/config.js";
+import { GAME_CONFIG, PLAYER_SIZE } from "../shared/config.js";
 
 const canvas = document.querySelector("#game-canvas");
 const context = canvas?.getContext("2d");
@@ -383,10 +383,22 @@ async function initialize() {
         level.settings ??= {};
         level.settings.width ??= 3200;
         level.settings.height ??= 960;
+        level.settings.viewport_width ??= GAME_CONFIG.canvasWidth;
+        level.settings.viewport_height ??= GAME_CONFIG.canvasHeight;
         level.settings.gravity ??= 980;
         level.settings.move_speed ??= 300;
         level.settings.jump_strength ??= 520;
         level.objects = Array.isArray(level.objects) ? level.objects : [];
+        canvas.width = Number.isInteger(Number(level.settings.viewport_width)) &&
+            level.settings.viewport_width >= GAME_CONFIG.minViewportWidth &&
+            level.settings.viewport_width <= GAME_CONFIG.maxViewportWidth
+            ? Number(level.settings.viewport_width)
+            : GAME_CONFIG.canvasWidth;
+        canvas.height = Number.isInteger(Number(level.settings.viewport_height)) &&
+            level.settings.viewport_height >= GAME_CONFIG.minViewportHeight &&
+            level.settings.viewport_height <= GAME_CONFIG.maxViewportHeight
+            ? Number(level.settings.viewport_height)
+            : GAME_CONFIG.canvasHeight;
         const spawn = level.objects.find((object) => object.type === "spawn");
         const spawnBounds = spawn ? getObjectBounds(spawn) : null;
         respawnPoint = { x: spawnBounds?.x ?? 64, y: spawnBounds?.y ?? 400 };

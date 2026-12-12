@@ -1,3 +1,5 @@
+import { GAME_CONFIG } from "./config.js";
+
 export function createEmptyLevel() {
     return {
         version: 1,
@@ -9,6 +11,8 @@ export function createEmptyLevel() {
         settings: {
             width: 3200,
             height: 960,
+            viewport_width: GAME_CONFIG.canvasWidth,
+            viewport_height: GAME_CONFIG.canvasHeight,
             tile_size: 32,
             gravity: 980,
             move_speed: 300,
