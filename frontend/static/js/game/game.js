@@ -11,6 +11,8 @@ const returnEditorButton = document.querySelector("#return-editor");
 const keys = new Set();
 let level = null;
 let player = null;
+let gameViewWidth = GAME_CONFIG.canvasWidth;
+let gameViewHeight = GAME_CONFIG.canvasHeight;
 let respawnPoint = null;
 let activeCheckpointId = null;
 let portalCooldown = 0;
@@ -20,6 +22,29 @@ const CAMERA_SMOOTHING = 8;
 let completed = false;
 let lastTime = performance.now();
 
+function resizeCanvasBackingStore() {
+    if (!canvas || !context) return;
+    const bounds = canvas.getBoundingClientRect();
+    if (bounds.width <= 0 || bounds.height <= 0) return;
+
+    const pixelRatio = window.devicePixelRatio || 1;
+    const backingWidth = Math.round(bounds.width * pixelRatio);
+    const backingHeight = Math.round(bounds.height * pixelRatio);
+    if (canvas.width !== backingWidth || canvas.height !== backingHeight) {
+        canvas.width = backingWidth;
+        canvas.height = backingHeight;
+    }
+    context.setTransform(
+        canvas.width / gameViewWidth, 0,
+        0, canvas.height / gameViewHeight,
+        0, 0
+    );
+}
+
+window.addEventListener("resize", resizeCanvasBackingStore);
+if (canvas?.parentElement && "ResizeObserver" in window) {
+    new ResizeObserver(resizeCanvasBackingStore).observe(canvas.parentElement);
+}
 
 function overlaps(a, b) {
     return a.x < b.x + b.width &&
@@ -47,14 +72,14 @@ function updateCamera(delta) {
     if (!player || !level) return;
 
     const targetX = clampCamera(
-        player.x - canvas.width * 0.35,
+        player.x - gameViewWidth * 0.35,
         level.settings.width,
-        canvas.width
+        gameViewWidth
     );
     const targetY = clampCamera(
-        player.y - canvas.height * 0.58,
+        player.y - gameViewHeight * 0.58,
         level.settings.height,
-        canvas.height
+        gameViewHeight
     );
 
     // 使用時間差計算平滑程度，讓不同 FPS 下的跟隨速度接近。
@@ -81,8 +106,8 @@ function resetGame(message = "") {
         grounded: false,
     };
     // 重置時直接把攝影機放到出生點附近，避免從關卡左上角滑過去。
-    cameraX = clampCamera(player.x - canvas.width * 0.35, level.settings.width, canvas.width);
-    cameraY = clampCamera(player.y - canvas.height * 0.58, level.settings.height, canvas.height);
+    cameraX = clampCamera(player.x - gameViewWidth * 0.35, level.settings.width, gameViewWidth);
+    cameraY = clampCamera(player.y - gameViewHeight * 0.58, level.settings.height, gameViewHeight);
     completed = false;
     status.textContent = message || `關卡：${level.metadata.name}`;
 }
@@ -90,9 +115,9 @@ function resetGame(message = "") {
 function draw() {
     if (!context || !level) return;
 
-    context.clearRect(0, 0, canvas.width, canvas.height);
+    context.clearRect(0, 0, gameViewWidth, gameViewHeight);
     context.fillStyle = "#101b2b";
-    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.fillRect(0, 0, gameViewWidth, gameViewHeight);
 
     const objects = Array.isArray(level.objects) ? level.objects : [];
     context.save();
@@ -184,7 +209,7 @@ function draw() {
         context.fillStyle = "#f8fafc";
         context.font = "20px system-ui, sans-serif";
         context.textAlign = "center";
-        context.fillText("這個關卡目前沒有任何物件", canvas.width / 2, canvas.height / 2);
+        context.fillText("這個關卡目前沒有任何物件", gameViewWidth / 2, gameViewHeight / 2);
     }
 }
 
@@ -274,8 +299,8 @@ function update(delta) {
                 player.vx = 0;
                 player.vy = 0;
                 player.grounded = false;
-                cameraX = clampCamera(player.x - canvas.width * 0.35, level.settings.width, canvas.width);
-                cameraY = clampCamera(player.y - canvas.height * 0.58, level.settings.height, canvas.height);
+                cameraX = clampCamera(player.x - gameViewWidth * 0.35, level.settings.width, gameViewWidth);
+                cameraY = clampCamera(player.y - gameViewHeight * 0.58, level.settings.height, gameViewHeight);
                 status.textContent = `已傳送至 ID「${portalId}」的出口。`;
                 return;
             }
@@ -389,16 +414,19 @@ async function initialize() {
         level.settings.move_speed ??= 300;
         level.settings.jump_strength ??= 520;
         level.objects = Array.isArray(level.objects) ? level.objects : [];
-        canvas.width = Number.isInteger(Number(level.settings.viewport_width)) &&
+        gameViewWidth = Number.isInteger(Number(level.settings.viewport_width)) &&
             level.settings.viewport_width >= GAME_CONFIG.minViewportWidth &&
             level.settings.viewport_width <= GAME_CONFIG.maxViewportWidth
             ? Number(level.settings.viewport_width)
             : GAME_CONFIG.canvasWidth;
-        canvas.height = Number.isInteger(Number(level.settings.viewport_height)) &&
+        gameViewHeight = Number.isInteger(Number(level.settings.viewport_height)) &&
             level.settings.viewport_height >= GAME_CONFIG.minViewportHeight &&
             level.settings.viewport_height <= GAME_CONFIG.maxViewportHeight
             ? Number(level.settings.viewport_height)
             : GAME_CONFIG.canvasHeight;
+        canvas.width = gameViewWidth;
+        canvas.height = gameViewHeight;
+        resizeCanvasBackingStore();
         const spawn = level.objects.find((object) => object.type === "spawn");
         const spawnBounds = spawn ? getObjectBounds(spawn) : null;
         respawnPoint = { x: spawnBounds?.x ?? 64, y: spawnBounds?.y ?? 400 };
@@ -410,7 +438,7 @@ async function initialize() {
     } catch (error) {
         status.textContent = `載入失敗：${error.message}`;
         context.fillStyle = "#101b2b";
-        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.fillRect(0, 0, gameViewWidth, gameViewHeight);
     }
 }
 

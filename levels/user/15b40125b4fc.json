@@ -9,10 +9,12 @@
   "settings": {
     "width": 3200,
     "height": 960,
+    "viewport_width": 477,
+    "viewport_height": 335,
     "tile_size": 32,
     "gravity": 980.0,
     "move_speed": 150.0,
-    "jump_strength": 320.0
+    "jump_strength": 315.0
   },
   "objects": [
     {
@@ -73,6 +75,66 @@
       "y": 128.0,
       "width": 32.0,
       "height": 96.0,
+      "rotation": 0
+    },
+    {
+      "id": "platform_1d38b7f8",
+      "type": "platform",
+      "color": "#60a5fa",
+      "x": 448.0,
+      "y": 256.0,
+      "width": 64.0,
+      "height": 64.0,
+      "rotation": 0
+    },
+    {
+      "id": "spike_43b5a3ff",
+      "type": "spike",
+      "color": "#ae00ff",
+      "x": 576.0,
+      "y": 192.0,
+      "width": 64.0,
+      "height": 64.0,
+      "rotation": 0
+    },
+    {
+      "id": "platform_3d24cd8e",
+      "type": "platform",
+      "color": "#60a5fa",
+      "x": 576.0,
+      "y": 256.0,
+      "width": 128.0,
+      "height": 64.0,
+      "rotation": 0
+    },
+    {
+      "id": "platform_9327c71e",
+      "type": "platform",
+      "color": "#60a5fa",
+      "x": 528.0,
+      "y": 288.0,
+      "width": 48.0,
+      "height": 32.0,
+      "rotation": 0
+    },
+    {
+      "id": "platform_9d6b9b91",
+      "type": "platform",
+      "color": "#60a5fa",
+      "x": 496.0,
+      "y": 336.0,
+      "width": 48.0,
+      "height": 16.0,
+      "rotation": 0
+    },
+    {
+      "id": "platform_8fe7de3c",
+      "type": "platform",
+      "color": "#60a5fa",
+      "x": 416.0,
+      "y": 256.0,
+      "width": 32.0,
+      "height": 16.0,
       "rotation": 0
     }
   ]
