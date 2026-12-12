@@ -150,6 +150,18 @@ function getViewportFrame() {
     };
 }
 
+function getViewportDimensionLimits(minimum, maximum, gridSize) {
+    return {
+        min: Math.ceil(minimum / gridSize) * gridSize,
+        max: Math.floor(maximum / gridSize) * gridSize,
+    };
+}
+
+function snapViewportDimension(value, minimum, maximum, gridSize) {
+    const limits = getViewportDimensionLimits(minimum, maximum, gridSize);
+    return Math.max(limits.min, Math.min(limits.max, Math.round(value / gridSize) * gridSize));
+}
+
 function isViewportResizeHandle(point) {
     const frame = getViewportFrame();
     const radius = HANDLE_SIZE / editorState.camera.zoom;
@@ -416,6 +428,27 @@ function updateLevelSettingsPanel() {
         editorState.level.settings[key] ??= defaults[key];
         levelSettingInputs[key].value = editorState.level.settings[key];
     }
+    if (editorState.snapToGrid) {
+        const viewportWidthLimits = getViewportDimensionLimits(
+            GAME_CONFIG.minViewportWidth, GAME_CONFIG.maxViewportWidth, editorState.gridWidth
+        );
+        const viewportHeightLimits = getViewportDimensionLimits(
+            GAME_CONFIG.minViewportHeight, GAME_CONFIG.maxViewportHeight, editorState.gridWidth
+        );
+        levelSettingInputs.viewport_width.min = viewportWidthLimits.min;
+        levelSettingInputs.viewport_width.max = viewportWidthLimits.max;
+        levelSettingInputs.viewport_width.step = editorState.gridWidth;
+        levelSettingInputs.viewport_height.min = viewportHeightLimits.min;
+        levelSettingInputs.viewport_height.max = viewportHeightLimits.max;
+        levelSettingInputs.viewport_height.step = editorState.gridWidth;
+    } else {
+        levelSettingInputs.viewport_width.min = GAME_CONFIG.minViewportWidth;
+        levelSettingInputs.viewport_width.max = GAME_CONFIG.maxViewportWidth;
+        levelSettingInputs.viewport_width.step = 1;
+        levelSettingInputs.viewport_height.min = GAME_CONFIG.minViewportHeight;
+        levelSettingInputs.viewport_height.max = GAME_CONFIG.maxViewportHeight;
+        levelSettingInputs.viewport_height.step = 1;
+    }
 }
 
 function validateImportedLevel(level) {
@@ -679,20 +712,34 @@ canvas.addEventListener("pointermove", (event) => {
         return;
     }
     if (viewportResizeDrag) {
-        const width = Math.max(
-            GAME_CONFIG.minViewportWidth,
-            Math.min(
+        const width = editorState.snapToGrid
+            ? snapViewportDimension(
+                viewportResizeDrag.width + point.x - viewportResizeDrag.start.x,
+                GAME_CONFIG.minViewportWidth,
                 GAME_CONFIG.maxViewportWidth,
-                Math.round(viewportResizeDrag.width + point.x - viewportResizeDrag.start.x)
+                editorState.gridWidth
             )
-        );
-        const height = Math.max(
-            GAME_CONFIG.minViewportHeight,
-            Math.min(
+            : Math.max(
+                GAME_CONFIG.minViewportWidth,
+                Math.min(
+                    GAME_CONFIG.maxViewportWidth,
+                    Math.round(viewportResizeDrag.width + point.x - viewportResizeDrag.start.x)
+                )
+            );
+        const height = editorState.snapToGrid
+            ? snapViewportDimension(
+                viewportResizeDrag.height + point.y - viewportResizeDrag.start.y,
+                GAME_CONFIG.minViewportHeight,
                 GAME_CONFIG.maxViewportHeight,
-                Math.round(viewportResizeDrag.height + point.y - viewportResizeDrag.start.y)
+                editorState.gridWidth
             )
-        );
+            : Math.max(
+                GAME_CONFIG.minViewportHeight,
+                Math.min(
+                    GAME_CONFIG.maxViewportHeight,
+                    Math.round(viewportResizeDrag.height + point.y - viewportResizeDrag.start.y)
+                )
+            );
         if (width !== Number(editorState.level.settings.viewport_width) ||
             height !== Number(editorState.level.settings.viewport_height)) {
             if (!viewportResizeDrag.changed) {
@@ -703,7 +750,9 @@ canvas.addEventListener("pointermove", (event) => {
             editorState.level.settings.viewport_height = height;
             levelSettingInputs.viewport_width.value = width;
             levelSettingInputs.viewport_height.value = height;
-            status.textContent = `遊戲畫面預覽：${width} × ${height} px`;
+            status.textContent = editorState.snapToGrid
+                ? `遊戲畫面預覽：${width} × ${height} px（吸附 ${editorState.gridWidth}px 格線）`
+                : `遊戲畫面預覽：${width} × ${height} px`;
             updateAndDraw();
         }
         return;
@@ -1160,6 +1209,22 @@ applyLevelSettingsButton.addEventListener("click", () => {
         updateLevelSettingsPanel();
         return;
     }
+    const rawViewportWidth = values.viewport_width;
+    const rawViewportHeight = values.viewport_height;
+    if (editorState.snapToGrid) {
+        values.viewport_width = snapViewportDimension(
+            values.viewport_width,
+            GAME_CONFIG.minViewportWidth,
+            GAME_CONFIG.maxViewportWidth,
+            editorState.gridWidth
+        );
+        values.viewport_height = snapViewportDimension(
+            values.viewport_height,
+            GAME_CONFIG.minViewportHeight,
+            GAME_CONFIG.maxViewportHeight,
+            editorState.gridWidth
+        );
+    }
     const outsideObject = editorState.level.objects.find((object) =>
         object.x + object.width > values.width || object.y + object.height > values.height
     );
@@ -1169,7 +1234,11 @@ applyLevelSettingsButton.addEventListener("click", () => {
     }
     recordChange();
     editorState.level.settings = { ...editorState.level.settings, ...values };
-    status.textContent = "已更新遊戲整體數據。";
+    const viewportWasSnapped =
+        values.viewport_width !== rawViewportWidth || values.viewport_height !== rawViewportHeight;
+    status.textContent = viewportWasSnapped
+        ? `已更新遊戲設定；遊戲畫面尺寸已吸附至 ${editorState.gridWidth}px 格線（${values.viewport_width} × ${values.viewport_height} px）。`
+        : "已更新遊戲整體數據。";
     updateAndDraw();
 });
 
