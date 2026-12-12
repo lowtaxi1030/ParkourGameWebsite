@@ -16,6 +16,7 @@ def create_app():
         static_url_path="/static",
     )
     app.config.from_pyfile("config.py")
+    app.config["TEMPLATES_AUTO_RELOAD"] = True
 
     app.register_blueprint(page_bp)
     app.register_blueprint(level_bp, url_prefix="/api/levels")

@@ -22,7 +22,7 @@ export function panCamera(startCamera, startPoint, currentPoint) {
 }
 
 export function zoomAt(camera, screenPoint, nextZoom) {
-    const zoom = Math.max(0.25, Math.min(3, nextZoom));
+    const zoom = Math.max(0.33, Math.min(8, nextZoom));  // 修改這行來調整縮放大小的範圍
     const worldBefore = screenToWorld(screenPoint, camera);
     return {
         ...camera,

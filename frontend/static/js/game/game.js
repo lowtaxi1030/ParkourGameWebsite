@@ -1,5 +1,6 @@
 import { getLevel } from "../api.js";
-import { getObjectBounds, getObjectRotation } from "../shared/object_geometry.js";
+import { overlapsSpike } from "./collision.js";
+import { getObjectBounds, getObjectRotation, getObjectStrokeWidth } from "../shared/object_geometry.js";
 import { GAME_CONFIG, PLAYER_SIZE } from "../shared/config.js";
 
 const canvas = document.querySelector("#game-canvas");
@@ -125,6 +126,7 @@ function draw() {
     for (const object of objects) {
         const defaultColors = {
             platform: "#60a5fa",
+            decoration: "#94a3b8",
             spike: "#fb7185",
             spawn: "#a3e635",
             checkpoint: "#22d3ee",
@@ -146,7 +148,7 @@ function draw() {
                 ? "#a3e635" : (object.color || defaultColors.checkpoint);
             context.strokeStyle = checkpointColor;
             context.fillStyle = checkpointColor;
-            context.lineWidth = 4;
+            context.lineWidth = getObjectStrokeWidth(object);
             context.beginPath();
             context.moveTo(poleX - object.width * 0.18, object.height / 2);
             context.lineTo(poleX + object.width * 0.18, object.height / 2);
@@ -163,7 +165,7 @@ function draw() {
             const radiusX = object.width * 0.4;
             const radiusY = object.height * 0.46;
             context.strokeStyle = object.color || defaultColors[object.type];
-            context.lineWidth = 5;
+            context.lineWidth = getObjectStrokeWidth(object);
             context.beginPath();
             context.ellipse(0, 0, radiusX, radiusY, 0, 0, Math.PI * 2);
             context.stroke();
@@ -262,7 +264,7 @@ function update(delta) {
             respawnPoint = { x: bounds.x, y: bounds.y };
             status.textContent = "已啟用紀錄點！死亡後會從此處重新開始。";
         }
-        if (object.type === "spike" && overlaps(player, bounds)) {
+        if (object.type === "spike" && overlapsSpike(player, object)) {
             resetGame("撞到尖刺！已從最近的紀錄點重新開始。");
             return;
         }

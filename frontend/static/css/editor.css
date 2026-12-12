@@ -71,7 +71,7 @@
 .editor-tool-button.is-active { border-color: #54d6e8; background: #174653; color: #8df1ff; box-shadow: 0 0 0 2px #54d6e822; }
 .editor-tool-button:focus-visible { outline: 2px solid var(--editor-cyan); outline-offset: 3px; }
 .editor-tool-button svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.editor-tool-button[data-editor-tool="platform"] svg rect { fill: currentColor; stroke: none; }
+.editor-tool-button[data-editor-tool="platform"] svg rect, .editor-tool-button[data-editor-tool="decoration"] svg rect { fill: currentColor; stroke: none; }
 .editor-tool-button[data-editor-tool="spike"] svg path, .editor-tool-button[data-editor-tool="goal"] svg path { fill: currentColor; stroke: none; }
 .editor-tool-button::after { position: absolute; z-index: 5; top: calc(100% + 8px); left: 50%; padding: 5px 8px; border: 1px solid #53627a; border-radius: 6px; background: #111d2e; color: #edf2f7; content: attr(data-tooltip); font-size: .74rem; font-weight: 600; line-height: 1.2; white-space: nowrap; opacity: 0; pointer-events: none; transform: translate(-50%, -3px); transition: opacity .12s ease, transform .12s ease; }
 .editor-tool-button:hover::after, .editor-tool-button:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }

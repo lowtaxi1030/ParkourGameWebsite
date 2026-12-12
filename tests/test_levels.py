@@ -156,6 +156,25 @@ def test_checkpoint_object_is_saved_and_loaded(tmp_path):
     assert loaded["objects"][0]["rotation"] == 0
 
 
+def test_decoration_object_is_saved_and_loaded_as_non_gameplay_object(tmp_path):
+    data = {
+        "metadata": {"name": "Decoration Level"},
+        "settings": {"width": 640, "height": 480},
+        "objects": [{
+            "id": "decoration_1", "type": "decoration", "x": 100, "y": 100,
+            "width": 48, "height": 48,
+        }],
+    }
+
+    saved = save_level(tmp_path, data)
+    loaded = load_level(tmp_path, saved["id"])
+
+    assert loaded["objects"][0]["type"] == "decoration"
+    assert loaded["objects"][0]["color"] == "#94a3b8"
+    assert loaded["objects"][0]["width"] == 48
+    assert loaded["objects"][0]["height"] == 48
+
+
 def test_portal_ids_are_saved_trimmed_and_defaulted(tmp_path):
     data = {
         "metadata": {"name": "Portal Level"},

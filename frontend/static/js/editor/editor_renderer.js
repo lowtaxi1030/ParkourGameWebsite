@@ -1,5 +1,5 @@
 
-import { getObjectBounds, getObjectRotation } from "../shared/object_geometry.js";
+import { getObjectBounds, getObjectRotation, getObjectStrokeWidth } from "../shared/object_geometry.js";
 
 export function drawEditor(canvas, state) {
     const context = canvas.getContext("2d");
@@ -43,6 +43,7 @@ export function drawEditor(canvas, state) {
         const selected = state.selectedObjectIds.includes(object.id);
         const defaultColors = {
             platform: "#60a5fa",
+            decoration: "#94a3b8",
             spike: "#fb7185",
             spawn: "#a3e635",
             checkpoint: "#22d3ee",
@@ -62,7 +63,7 @@ export function drawEditor(canvas, state) {
             const poleX = -object.width * 0.22;
             context.strokeStyle = object.color || defaultColors.checkpoint;
             context.fillStyle = object.color || defaultColors.checkpoint;
-            context.lineWidth = Math.max(2, 4 / state.camera.zoom);
+            context.lineWidth = getObjectStrokeWidth(object);
             context.beginPath();
             context.moveTo(poleX - object.width * 0.18, object.height / 2);
             context.lineTo(poleX + object.width * 0.18, object.height / 2);
@@ -79,7 +80,7 @@ export function drawEditor(canvas, state) {
             const radiusX = object.width * 0.4;
             const radiusY = object.height * 0.46;
             context.strokeStyle = object.color || defaultColors[object.type];
-            context.lineWidth = Math.max(3, 5 / state.camera.zoom);
+            context.lineWidth = getObjectStrokeWidth(object);
             context.beginPath();
             context.ellipse(0, 0, radiusX, radiusY, 0, 0, Math.PI * 2);
             context.stroke();
@@ -115,8 +116,8 @@ export function drawEditor(canvas, state) {
         context.restore();
         if (selected) {
             context.strokeStyle = "#ffffff";
-            context.lineWidth = 3;
-            context.strokeRect(bounds.x + 1, bounds.y + 1, bounds.width - 2, bounds.height - 2);
+            context.lineWidth = 1;
+            context.strokeRect(bounds.x, bounds.y, bounds.width, bounds.height);
             context.fillStyle = "#ffffff";
             const handles = [
                 [bounds.x, bounds.y],
@@ -129,11 +130,17 @@ export function drawEditor(canvas, state) {
                 [bounds.x + bounds.width, bounds.y + bounds.height],
             ];
             for (const [x, y] of handles) {
-                const handleSize = 12 / state.camera.zoom;
+                const handleSize = 8 / state.camera.zoom;
                 context.fillRect(x - handleSize / 2, y - handleSize / 2, handleSize, handleSize);
                 context.strokeStyle = "#0f172a";
-                context.lineWidth = 2 / state.camera.zoom;
-                context.strokeRect(x - handleSize / 2, y - handleSize / 2, handleSize, handleSize);
+                const handleLineWidth = 1 / state.camera.zoom;
+                context.lineWidth = handleLineWidth;
+                context.strokeRect(
+                    x - handleSize / 2 + handleLineWidth / 2,
+                    y - handleSize / 2 + handleLineWidth / 2,
+                    handleSize - handleLineWidth,
+                    handleSize - handleLineWidth
+                );
             }
             const zoom = state.camera.zoom;
             const radius = 12 / zoom;

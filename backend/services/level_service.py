@@ -6,10 +6,11 @@ from uuid import uuid4
 
 SAFE_ID = re.compile(r"^[a-zA-Z0-9_-]{1,64}$")
 ALLOWED_OBJECT_TYPES = {
-    "platform", "spike", "spawn", "checkpoint", "portal_entry", "portal_exit", "goal",
+    "platform", "decoration", "spike", "spawn", "checkpoint", "portal_entry", "portal_exit", "goal",
 }
 DEFAULT_OBJECT_COLORS = {
     "platform": "#60a5fa",
+    "decoration": "#94a3b8",
     "spike": "#fb7185",
     "spawn": "#a3e635",
     "checkpoint": "#22d3ee",

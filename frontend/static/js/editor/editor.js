@@ -267,6 +267,7 @@ function getObjectSize(type) {
 
 const DEFAULT_OBJECT_COLORS = {
     platform: "#60a5fa",
+    decoration: "#94a3b8",
     spike: "#fb7185",
     spawn: "#a3e635",
     checkpoint: "#22d3ee",
@@ -488,7 +489,7 @@ function validateImportedLevel(level) {
     const portalExitIds = new Set();
     for (const object of level.objects) {
         if (!object || typeof object !== "object" ||
-            !["platform", "spike", "spawn", "checkpoint", "portal_entry", "portal_exit", "goal"].includes(object.type)) {
+            !["platform", "decoration", "spike", "spawn", "checkpoint", "portal_entry", "portal_exit", "goal"].includes(object.type)) {
             throw new Error("物件資料或物件類型不正確。");
         }
         if (typeof object.id !== "string" || !object.id || ids.has(object.id)) {
@@ -591,6 +592,17 @@ canvas.addEventListener("pointerdown", (event) => {
         editorState.selectionRect = { x: point.x, y: point.y, width: 0, height: 0 };
         canvas.style.cursor = "crosshair";
         updateAndDraw();
+        event.preventDefault();
+        return;
+    }
+    if (editorState.activeTool === "select" && (event.ctrlKey || event.metaKey)) {
+        const object = hitObject(point);
+        if (object) {
+            editorState.selectedObjectIds = editorState.selectedObjectIds.includes(object.id)
+                ? editorState.selectedObjectIds.filter((id) => id !== object.id)
+                : [...editorState.selectedObjectIds, object.id];
+            updateAndDraw();
+        }
         event.preventDefault();
         return;
     }

@@ -16,6 +16,10 @@ export function getObjectBounds(object) {
     };
 }
 
+export function getObjectStrokeWidth(object) {
+    return Math.max(1, Math.sqrt(object.width * object.height) / 10);
+}
+
 export function setObjectBoundsPosition(object, x, y) {
     const bounds = getObjectBounds(object);
     object.x = x + (bounds.width - object.width) / 2;
