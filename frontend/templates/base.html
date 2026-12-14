@@ -18,6 +18,7 @@
             <a href="{{ url_for('pages.home') }}"{% if request.path == url_for('pages.home') %} aria-current="page"{% endif %}>首頁</a>
             <a href="{{ url_for('pages.levels_page') }}"{% if request.path == url_for('pages.levels_page') %} aria-current="page"{% endif %}>關卡</a>
             <a href="{{ url_for('pages.editor_page') }}"{% if request.path == url_for('pages.editor_page') %} aria-current="page"{% endif %}>編輯器</a>
+            <a href="{{ url_for('pages.script_guide') }}"{% if request.path == url_for('pages.script_guide') %} aria-current="page"{% endif %}>程式說明</a>
             <a href="{{ url_for('pages.game_page') }}"{% if request.path == url_for('pages.game_page') %} aria-current="page"{% endif %}>遊戲</a>
         </nav>
     </header>

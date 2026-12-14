@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}程式語法說明 - Parkour Studio{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/script-guide.css') }}">{% endblock %}
+{% block content %}
+<div class="script-guide-page">
+    <header class="guide-heading">
+        <p class="guide-eyebrow">PARKOUR STUDIO / SCRIPT GUIDE</p>
+        <h1>物件程式語法說明</h1>
+        <p>物件程式使用 JavaScript 撰寫。每個物件都有自己的程式分頁，內容會跟著關卡保存。</p>
+    </header>
+
+    <section class="guide-card guide-notice">
+        <h2>目前可使用的範圍</h2>
+        <p>現在可以編寫、修改和保存程式文字，也可以匯出到關卡 JSON。程式目前不會執行，也不會檢查語法是否正確。遊戲事件和可控制的物件功能，會等規則確認後再加入。</p>
+    </section>
+
+    <section class="guide-card">
+        <h2>怎麼開啟物件程式</h2>
+        <ol>
+            <li>在編輯器畫布上選取一個物件。</li>
+            <li>在右側「物件屬性」按「開啟程式編輯區」。</li>
+            <li>下方會出現以物件 ID 命名的分頁。切換分頁可編輯其他物件；按「×」只會關閉分頁，不會刪除程式。</li>
+            <li>編輯內容會自動保存到目前裝置。按「儲存關卡」或匯出 JSON，會一併保存物件程式。</li>
+        </ol>
+        <p class="guide-note">新物件的 ID 會依「物件種類_8位英數字」產生，例如 <code>platform_8e7e8b3a</code>；也可以在物件屬性裡自行修改，但每個物件的 ID 必須不同。</p>
+    </section>
+
+    <section class="guide-card">
+        <h2>目前物件：this_ob</h2>
+        <p>在物件自己的程式中，<code>this_ob</code> 代表這段程式所屬的物件。程式執行功能接上後，可以透過它讀取或修改物件資料，例如位置、大小和顏色：</p>
+        <pre><code>// 讀取目前物件的 X 位置
+const currentX = this_ob.x;
+
+// 修改目前物件的位置
+this_ob.x = 200;
+this_ob.y = 128;
+
+// 修改目前物件的顏色
+this_ob.color = "#60a5fa";</code></pre>
+        <p class="guide-note">每個物件分頁中的 this_ob 都指向該分頁所屬的物件，不需要另外尋找物件 ID。目前編輯器只保存程式文字，尚未執行這些操作。</p>
+    </section>
+
+    <section class="guide-card">
+        <h2>JavaScript 基本寫法</h2>
+        <p>以下範例介紹 JavaScript 的基本語法，目前只作為寫法參考，不會改變遊戲中的物件。</p>
+
+        <h3>建立變數</h3>
+        <pre><code>const speed = 120;       // 不會重新指定的值
+let direction = 1;       // 之後可以改變的值
+direction = -1;</code></pre>
+
+        <h3>文字和數字</h3>
+        <pre><code>const objectName = "平台";
+const width = 128;
+const isActive = true;</code></pre>
+
+        <h3>條件判斷</h3>
+        <pre><code>if (width > 100) {
+    direction = -1;
+} else {
+    direction = 1;
+}</code></pre>
+
+        <h3>建立函式</h3>
+        <pre><code>function getNextDirection(currentDirection) {
+    return currentDirection * -1;
+}
+
+direction = getNextDirection(direction);</code></pre>
+
+        <h3>註解</h3>
+        <pre><code>// 單行註解
+
+/*
+   多行註解
+*/</code></pre>
+    </section>
+
+    <div class="guide-actions"><a class="guide-back-link" href="{{ url_for('pages.editor_page') }}">返回關卡編輯器</a></div>
+</div>
+{% endblock %}

@@ -1,0 +1,22 @@
+.script-guide-page { max-width: 900px; margin: 0 auto; }
+.guide-heading { margin-bottom: 22px; }
+.guide-eyebrow { margin: 0 0 8px; color: #54d6e8; font-size: .72rem; font-weight: 800; letter-spacing: .14em; }
+.guide-heading h1 { margin: 0 0 10px; font-size: clamp(1.8rem, 4vw, 2.5rem); }
+.guide-heading > p:last-child { margin: 0; color: #9eacc0; line-height: 1.7; }
+.guide-card { margin-top: 14px; padding: 20px 22px; border: 1px solid rgba(148, 163, 184, .17); border-radius: 14px; background: rgba(25, 36, 54, .88); }
+.guide-card h2 { margin: 0 0 12px; color: #edf2f7; font-size: 1.05rem; }
+.guide-card h3 { margin: 22px 0 8px; color: #cbd7e7; font-size: .9rem; }
+.guide-card p, .guide-card li { color: #aab6c7; font-size: .88rem; line-height: 1.75; }
+.guide-card p { margin: 0; }
+.guide-card ol { display: grid; gap: 7px; margin: 0; padding-left: 22px; }
+.guide-card .guide-note { margin-top: 14px; color: #8293aa; font-size: .8rem; }
+.guide-notice { border-color: #53627a; background: #202e43; }
+.guide-card pre { overflow-x: auto; margin: 0; padding: 14px 16px; border: 1px solid #34465d; border-radius: 9px; background: #0d1725; color: #d8e4f3; font: .84rem/1.7 ui-monospace, SFMono-Regular, Consolas, monospace; tab-size: 4; }
+.guide-card code { font: inherit; }
+.guide-card p code { color: #8df1ff; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+.guide-actions { margin: 18px 0 36px; }
+.guide-back-link { color: #8df1ff; font-weight: 700; }
+@media (max-width: 600px) {
+    .guide-card { padding: 17px 16px; }
+    .guide-card p, .guide-card li { font-size: .82rem; }
+}

@@ -17,3 +17,7 @@ def editor_page():
 @page_bp.get("/levels")
 def levels_page():
     return render_template("levels.html")
+
+@page_bp.get("/script-guide")
+def script_guide():
+    return render_template("script_guide.html")

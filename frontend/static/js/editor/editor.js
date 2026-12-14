@@ -29,6 +29,13 @@ const propertyEmpty = document.querySelector("#property-empty");
 const propertyFields = document.querySelector("#property-fields");
 const propertyMultiple = document.querySelector("#property-multiple");
 const propertySelectionCount = document.querySelector("#property-selection-count");
+const objectCodeTabs = document.querySelector("#object-code-tabs");
+const objectCodeEmpty = document.querySelector("#object-code-empty");
+const objectCodeEditorWrap = document.querySelector("#object-code-editor-wrap");
+const objectCodeEditor = document.querySelector("#object-code-editor");
+const objectCodeCount = document.querySelector("#object-code-count");
+const objectCodePanel = document.querySelector("#object-code-panel");
+const objectCodeToggle = document.querySelector("#toggle-object-code");
 const multiPropertyInputs = {
     x: document.querySelector("#property-multi-x"),
     y: document.querySelector("#property-multi-y"),
@@ -40,6 +47,7 @@ const multiColorInput = document.querySelector("#property-multi-color");
 const multiColorValue = document.querySelector("#property-multi-color-value");
 const applyMultiplePropertiesButton = document.querySelector("#apply-multiple-properties");
 const propertyInputs = {
+    id: document.querySelector("#property-id"),
     type: document.querySelector("#property-type"),
     x: document.querySelector("#property-x"),
     y: document.querySelector("#property-y"),
@@ -72,6 +80,8 @@ const editorState = {
     activeTool: "select",
     selectedObjectIds: [],
     selectionRect: null,
+    openCodeObjectIds: [],
+    activeCodeObjectId: null,
 };
 
 const history = [];
@@ -85,9 +95,14 @@ let panDrag = null;
 let spacePressed = false;
 let copiedObject = null;
 let propertyPanelSelectionKey = "";
+let codePanelSelectionKey = "";
+let codeTabsRenderKey = "";
+let renderedCodeObjectId = null;
+let codeEditObjectId = null;
 
 const HANDLE_SIZE = 12;
 const MIN_OBJECT_SIZE = 8;
+const MAX_OBJECT_SCRIPT_LENGTH = 50000;
 const ROTATION_HANDLE_OFFSET = 22;
 const ROTATION_HANDLE_RADIUS = 12;
 
@@ -193,10 +208,22 @@ function cloneObject(object) {
 }
 
 function createObjectId(type) {
-    const randomPart = globalThis.crypto?.randomUUID
-        ? crypto.randomUUID().slice(0, 8)
-        : `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
-    return `${type}_${randomPart}`;
+    const usedIds = new Set(editorState.level.objects.map((object) => object.id));
+    const alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+    let candidate;
+    do {
+        const randomBytes = new Uint8Array(8);
+        if (globalThis.crypto?.getRandomValues) {
+            globalThis.crypto.getRandomValues(randomBytes);
+        } else {
+            for (let index = 0; index < randomBytes.length; index += 1) {
+                randomBytes[index] = Math.floor(Math.random() * 256);
+            }
+        }
+        const suffix = Array.from(randomBytes, (value) => alphabet[value % alphabet.length]).join("");
+        candidate = `${type}_${suffix}`;
+    } while (usedIds.has(candidate));
+    return candidate;
 }
 
 function getNextPortalExitId() {
@@ -366,6 +393,7 @@ function updateAndDraw() {
     drawEditor(canvas, editorState);
     updatePropertyPanel();
     updateLevelSettingsPanel();
+    updateCodePanel();
 }
 
 function getSelectedObject() {
@@ -373,6 +401,96 @@ function getSelectedObject() {
     return editorState.level.objects.find(
         (object) => object.id === editorState.selectedObjectIds[0]
     ) || null;
+}
+
+function openCodeTab(objectId) {
+    if (!editorState.openCodeObjectIds.includes(objectId)) {
+        editorState.openCodeObjectIds.push(objectId);
+    }
+    if (editorState.activeCodeObjectId !== objectId) {
+        codeEditObjectId = null;
+    }
+    editorState.activeCodeObjectId = objectId;
+}
+
+function updateCodePanel() {
+    const objectsById = new Map(editorState.level.objects.map((object) => [object.id, object]));
+    editorState.openCodeObjectIds = editorState.openCodeObjectIds.filter((id) => objectsById.has(id));
+
+    const selectionKey = editorState.selectedObjectIds.join(",");
+    const selectedObject = getSelectedObject();
+    if (selectionKey !== codePanelSelectionKey) {
+        codePanelSelectionKey = selectionKey;
+        if (selectedObject) openCodeTab(selectedObject.id);
+    }
+
+    if (!objectsById.has(editorState.activeCodeObjectId)) {
+        editorState.activeCodeObjectId = editorState.openCodeObjectIds.at(-1) || null;
+    }
+    const activeObject = objectsById.get(editorState.activeCodeObjectId) || null;
+    const tabsRenderKey = JSON.stringify([
+        editorState.openCodeObjectIds,
+        editorState.activeCodeObjectId,
+    ]);
+
+    if (tabsRenderKey !== codeTabsRenderKey) {
+        objectCodeTabs.replaceChildren();
+        for (const objectId of editorState.openCodeObjectIds) {
+            const tab = document.createElement("div");
+            tab.className = `object-code-tab${objectId === editorState.activeCodeObjectId ? " is-active" : ""}`;
+            tab.setAttribute("role", "presentation");
+
+            const selectButton = document.createElement("button");
+            selectButton.className = "object-code-tab-select";
+            selectButton.type = "button";
+            selectButton.setAttribute("role", "tab");
+            selectButton.setAttribute("aria-selected", String(objectId === editorState.activeCodeObjectId));
+            selectButton.textContent = objectId;
+            selectButton.addEventListener("click", () => {
+                if (!objectsById.has(objectId)) return;
+                editorState.selectedObjectIds = [objectId];
+                openCodeTab(objectId);
+                updateAndDraw();
+            });
+
+            const closeButton = document.createElement("button");
+            closeButton.className = "object-code-tab-close";
+            closeButton.type = "button";
+            closeButton.setAttribute("aria-label", `關閉物件 ${objectId} 程式分頁`);
+            closeButton.textContent = "×";
+            closeButton.addEventListener("click", () => {
+                const closedIndex = editorState.openCodeObjectIds.indexOf(objectId);
+                editorState.openCodeObjectIds = editorState.openCodeObjectIds.filter((id) => id !== objectId);
+                if (editorState.activeCodeObjectId === objectId) {
+                    editorState.activeCodeObjectId = editorState.openCodeObjectIds[
+                        Math.min(closedIndex, editorState.openCodeObjectIds.length - 1)
+                    ] || null;
+                    codeEditObjectId = null;
+                }
+                updateAndDraw();
+            });
+
+            tab.append(selectButton, closeButton);
+            objectCodeTabs.append(tab);
+        }
+        codeTabsRenderKey = tabsRenderKey;
+    }
+
+    objectCodeEmpty.hidden = Boolean(activeObject);
+    objectCodeEditorWrap.hidden = !activeObject;
+    if (activeObject) {
+        const script = activeObject.script || "";
+        if (renderedCodeObjectId !== activeObject.id ||
+            (objectCodeEditor.value !== script && document.activeElement !== objectCodeEditor)) {
+            objectCodeEditor.value = script;
+            renderedCodeObjectId = activeObject.id;
+            codeEditObjectId = null;
+        }
+        objectCodeCount.textContent = `${objectCodeEditor.value.length} / ${MAX_OBJECT_SCRIPT_LENGTH}`;
+    } else {
+        renderedCodeObjectId = null;
+        objectCodeCount.textContent = `0 / ${MAX_OBJECT_SCRIPT_LENGTH}`;
+    }
 }
 
 function updatePropertyPanel() {
@@ -400,7 +518,7 @@ function updatePropertyPanel() {
     const isPortal = object?.type === "portal_entry" || object?.type === "portal_exit";
     propertyPortalIdWrap.hidden = !isPortal;
     if (!object) return;
-    for (const key of ["type", "x", "y", "width", "height"]) {
+    for (const key of ["id", "type", "x", "y", "width", "height"]) {
         propertyInputs[key].value = object[key];
     }
     const typeLabels = {
@@ -492,10 +610,14 @@ function validateImportedLevel(level) {
             !["platform", "decoration", "spike", "spawn", "checkpoint", "portal_entry", "portal_exit", "goal"].includes(object.type)) {
             throw new Error("物件資料或物件類型不正確。");
         }
-        if (typeof object.id !== "string" || !object.id || ids.has(object.id)) {
-            throw new Error("每個物件都必須有不重複的 ID。");
+        if (typeof object.id !== "string" || !/^[a-zA-Z0-9_-]{1,64}$/.test(object.id) || ids.has(object.id)) {
+            throw new Error("每個物件都必須有不重複的有效 ID（只能使用英文字母、數字、底線及連字號）。");
         }
         ids.add(object.id);
+        object.script ??= "";
+        if (typeof object.script !== "string" || object.script.length > MAX_OBJECT_SCRIPT_LENGTH) {
+            throw new Error(`物件 ${object.id} 的程式內容不可超過 ${MAX_OBJECT_SCRIPT_LENGTH} 個字元。`);
+        }
         if (object.color !== undefined && !/^#[0-9a-fA-F]{6}$/.test(object.color)) {
             throw new Error(`物件 ${object.id} 的顏色必須是六位數 HEX 色碼。`);
         }
@@ -683,6 +805,7 @@ canvas.addEventListener("pointerdown", (event) => {
         updateAndDraw();
         return;
     }
+    openCodeTab(object.id);
     if (!editorState.selectedObjectIds.includes(object.id)) {
         editorState.selectedObjectIds = [object.id];
     }
@@ -1044,7 +1167,8 @@ window.addEventListener("keyup", (event) => {
 
 window.addEventListener("keydown", (event) => {
     if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
-    if (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement) return;
+    if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement ||
+        event.target instanceof HTMLSelectElement) return;
     if (editorState.selectedObjectIds.length !== 1) return;
     event.preventDefault();
 
@@ -1084,6 +1208,15 @@ multiColorInput.addEventListener("input", () => {
 applyPropertiesButton.addEventListener("click", () => {
     const object = getSelectedObject();
     if (!object) return;
+    const nextId = propertyInputs.id.value.trim();
+    if (!/^[a-zA-Z0-9_-]{1,64}$/.test(nextId)) {
+        status.textContent = "物件 ID 只能使用英文字母、數字、底線及連字號，長度為 1 到 64 個字元。";
+        return;
+    }
+    if (editorState.level.objects.some((other) => other !== object && other.id === nextId)) {
+        status.textContent = `物件 ID「${nextId}」已被使用，請換一個 ID。`;
+        return;
+    }
     const values = {};
     for (const key of ["x", "y", "width", "height"]) {
         values[key] = Number(propertyInputs[key].value);
@@ -1119,12 +1252,67 @@ applyPropertiesButton.addEventListener("click", () => {
         return;
     }
     recordChange();
-    Object.assign(object, values, { color });
+    const previousId = object.id;
+    Object.assign(object, values, { id: nextId, color });
+    if (previousId !== nextId) {
+        editorState.selectedObjectIds = editorState.selectedObjectIds.map((id) =>
+            id === previousId ? nextId : id
+        );
+        editorState.openCodeObjectIds = editorState.openCodeObjectIds.map((id) =>
+            id === previousId ? nextId : id
+        );
+        if (editorState.activeCodeObjectId === previousId) {
+            editorState.activeCodeObjectId = nextId;
+        }
+        if (codeEditObjectId === previousId) codeEditObjectId = nextId;
+    }
     if (object.type === "portal_entry" || object.type === "portal_exit") {
         object.portal_id = portalId;
     }
-    status.textContent = "已更新物件位置、大小與顏色。";
+    status.textContent = "已更新物件 ID、位置、大小與顏色。";
     updateAndDraw();
+});
+
+objectCodeEditor.addEventListener("input", () => {
+    const object = editorState.level.objects.find(
+        (item) => item.id === editorState.activeCodeObjectId
+    );
+    if (!object) return;
+    if (codeEditObjectId !== object.id) {
+        recordChange();
+        codeEditObjectId = object.id;
+    }
+    object.script = objectCodeEditor.value;
+    objectCodeCount.textContent = `${objectCodeEditor.value.length} / ${MAX_OBJECT_SCRIPT_LENGTH}`;
+    scheduleDraftSave();
+});
+
+objectCodeEditor.addEventListener("blur", () => {
+    codeEditObjectId = null;
+});
+
+objectCodeEditor.addEventListener("keydown", (event) => {
+    if (event.key !== "Tab" || event.shiftKey) return;
+    event.preventDefault();
+    objectCodeEditor.setRangeText(
+        "    ",
+        objectCodeEditor.selectionStart,
+        objectCodeEditor.selectionEnd,
+        "end"
+    );
+    objectCodeEditor.dispatchEvent(new Event("input", { bubbles: true }));
+});
+
+objectCodeToggle.addEventListener("click", () => {
+    const isOpening = objectCodePanel.hidden;
+    objectCodePanel.hidden = !isOpening;
+    objectCodeToggle.setAttribute("aria-expanded", String(isOpening));
+    objectCodeToggle.textContent = isOpening ? "隱藏程式編輯區" : "開啟程式編輯區";
+    if (isOpening) {
+        const selectedObject = getSelectedObject();
+        if (selectedObject) openCodeTab(selectedObject.id);
+        updateAndDraw();
+    }
 });
 
 applyMultiplePropertiesButton.addEventListener("click", () => {

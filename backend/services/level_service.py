@@ -19,6 +19,7 @@ DEFAULT_OBJECT_COLORS = {
     "goal": "#facc15",
 }
 SAFE_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
+MAX_OBJECT_SCRIPT_LENGTH = 50000
 
 
 def _level_folder(levels_dir):
@@ -117,6 +118,9 @@ def validate_level(data):
         color = item.get("color", DEFAULT_OBJECT_COLORS[object_type])
         if not isinstance(color, str) or not SAFE_COLOR.fullmatch(color):
             raise ValueError(f"{label}的顏色格式不正確，請使用 #RRGGBB。")
+        script = item.get("script", "")
+        if not isinstance(script, str) or len(script) > MAX_OBJECT_SCRIPT_LENGTH:
+            raise ValueError(f"{label}的程式內容必須是文字，且不可超過 {MAX_OBJECT_SCRIPT_LENGTH} 個字元。")
 
         normalized_object = {
             "id": object_id,
@@ -127,6 +131,7 @@ def validate_level(data):
             "width": object_width,
             "height": object_height,
             "rotation": int(rotation),
+            "script": script,
         }
         if portal_id is not None:
             normalized_object["portal_id"] = portal_id

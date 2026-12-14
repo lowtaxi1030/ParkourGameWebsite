@@ -135,6 +135,7 @@
                 <button id="apply-multiple-properties" class="btn btn-apply" type="button">套用至全部選取物件</button>
             </div>
             <div id="property-fields" hidden>
+                <label class="field-group"><span>物件 ID</span><input id="property-id" type="text" maxlength="64" autocomplete="off" spellcheck="false"></label>
                 <label class="field-group"><span>物件類型</span><input id="property-type" type="text" readonly></label>
                 <label class="field-group property-color-field"><span>物件顏色</span><span class="color-input-wrap"><input id="property-color" type="color" value="#60a5fa"><span id="property-color-value">#60A5FA</span></span></label>
                 <label id="property-portal-id-wrap" class="field-group" hidden><span>傳送門連結 ID</span><input id="property-portal-id" type="text" maxlength="40" autocomplete="off" placeholder="輸入相同 ID 來配對入口與出口"></label>
@@ -146,8 +147,22 @@
                 </div>
                 <button id="apply-properties" class="btn btn-apply" type="button">套用變更</button>
             </div>
+            <button id="toggle-object-code" class="btn btn-quiet property-code-toggle" type="button" aria-controls="object-code-panel" aria-expanded="false">開啟程式編輯區</button>
             <div class="property-tip"><span>i</span><p>Shift + 拖曳可框選物件；也可使用方向鍵微調單一物件，按住 Shift 可加快移動。</p></div>
         </details>
+    </section>
+
+    <section id="object-code-panel" class="object-code-panel panel-card" aria-label="物件程式編輯區" hidden>
+        <div class="code-panel-heading">
+            <div class="section-heading"><span class="section-mark mark-cyan"></span><h2>物件程式</h2></div>
+            <div class="code-panel-help"><p>程式會儲存在物件中；目前只編輯與保存，不會執行。</p><a href="{{ url_for('pages.script_guide') }}">查看程式語法說明</a></div>
+        </div>
+        <div id="object-code-tabs" class="object-code-tabs" role="tablist" aria-label="物件程式分頁"></div>
+        <p id="object-code-empty" class="object-code-empty">選取畫布上的物件即可開啟程式分頁。關閉分頁不會刪除程式內容。</p>
+        <div id="object-code-editor-wrap" class="object-code-editor-wrap" hidden>
+            <div class="object-code-editor-toolbar"><span>JavaScript</span><span id="object-code-count">0 / 50000</span></div>
+            <textarea id="object-code-editor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" maxlength="50000" aria-label="物件 JavaScript 程式" placeholder="在此輸入 JavaScript 程式……"></textarea>
+        </div>
     </section>
 
     <div class="editor-bottom-row">
