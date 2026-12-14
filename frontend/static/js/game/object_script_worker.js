@@ -13,7 +13,7 @@ function changedPlayerFields(before) {
 
 function getState(object) {
     const state = {};
-    for (const field of ["id", "type", ...MUTABLE_FIELDS, "portal_id", "playerInX", "playerInY", "collideplayer"]) {
+    for (const field of ["id", "type", ...MUTABLE_FIELDS, "portal_id", "push_player", "playerInX", "playerInY", "collideplayer"]) {
         if (object[field] !== undefined) state[field] = object[field];
     }
     return state;
@@ -46,7 +46,7 @@ function initialize(objects, playerState) {
     for (const item of objects) {
         const object = { ...item.object };
         try {
-            for (const field of ["id", "type", "portal_id"]) {
+            for (const field of ["id", "type", "portal_id", "push_player"]) {
                 Object.defineProperty(object, field, { writable: false, configurable: false });
             }
             const entry = {

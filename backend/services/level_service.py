@@ -134,6 +134,11 @@ def validate_level(data):
             "rotation": int(rotation),
             "script": script,
         }
+        if object_type == "platform":
+            push_player = item.get("push_player", False)
+            if not isinstance(push_player, bool):
+                raise ValueError(f"{label} 的推開玩家設定必須是布林值")
+            normalized_object["push_player"] = push_player
         if portal_id is not None:
             normalized_object["portal_id"] = portal_id
         normalized_objects.append(normalized_object)

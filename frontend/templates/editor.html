@@ -142,6 +142,7 @@
                 <label class="field-group"><span>物件類型</span><input id="property-type" type="text" readonly></label>
                 <label class="field-group property-color-field"><span>物件顏色</span><span class="color-input-wrap"><input id="property-color" type="color" value="#60a5fa"><span id="property-color-value">#60A5FA</span></span></label>
                 <label id="property-portal-id-wrap" class="field-group" hidden><span>傳送門連結 ID</span><input id="property-portal-id" type="text" maxlength="40" autocomplete="off" placeholder="輸入相同 ID 來配對入口與出口"></label>
+                <label id="property-push-player-wrap" class="toggle-field" hidden><input id="property-push-player" type="checkbox"><span class="toggle-ui"></span><span>強制推開玩家</span></label>
                 <div class="property-grid">
                     <label class="field-group"><span>X 位置</span><input id="property-x" type="number" min="0" step="1"></label>
                     <label class="field-group"><span>Y 位置</span><input id="property-y" type="number" min="0" step="1"></label>
@@ -165,6 +166,20 @@
         <div id="object-code-editor-wrap" class="object-code-editor-wrap" hidden>
             <div class="object-code-editor-toolbar"><span>JavaScript</span><span id="object-code-count">0 / 50000</span></div>
             <textarea id="object-code-editor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" maxlength="50000" aria-label="物件 JavaScript 程式" placeholder="在此輸入 JavaScript 程式……"></textarea>
+        </div>
+        <div class="shared-code-editors">
+            <section class="shared-code-editor">
+                <div class="shared-code-heading"><h3>同關卡共用程式碼</h3><span>會隨關卡保存</span></div>
+                <p>這段程式會在關卡載入時執行一次。用 <code>levelShared</code> 放入要提供給本關物件使用的資料或函式。</p>
+                <div class="object-code-editor-toolbar"><span>JavaScript</span><span id="level-shared-code-count">0 / 50000</span></div>
+                <textarea id="level-shared-code-editor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" maxlength="50000" aria-label="同關卡共用 JavaScript 程式" placeholder="在這裡輸入本關共用程式"></textarea>
+            </section>
+            <section class="shared-code-editor">
+                <div class="shared-code-heading"><h3>全部專案共用程式碼</h3><span>只保存在這台裝置</span></div>
+                <p>同一台裝置上的關卡都能使用。用 <code>projectShared</code> 放入要共用的資料或函式；不會存進關卡檔案。</p>
+                <div class="object-code-editor-toolbar"><span>JavaScript</span><span id="project-shared-code-count">0 / 50000</span></div>
+                <textarea id="project-shared-code-editor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" maxlength="50000" aria-label="全部專案共用 JavaScript 程式" placeholder="在這裡輸入同裝置共用程式"></textarea>
+            </section>
         </div>
     </section>
 

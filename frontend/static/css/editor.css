@@ -215,8 +215,17 @@ kbd { padding: 3px 6px; border: 1px solid #45556c; border-bottom-width: 2px; bor
 .object-code-editor-toolbar { display: flex; justify-content: space-between; padding: 0 3px 8px; color: #8394aa; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .72rem; }
 #object-code-editor { display: block; width: 100%; min-height: 280px; padding: 14px; resize: vertical; border: 1px solid #34465d; border-radius: 8px; outline: none; background: #0d1725; color: #d8e4f3; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .88rem; line-height: 1.65; tab-size: 4; }
 #object-code-editor:focus { border-color: var(--editor-cyan); box-shadow: 0 0 0 2px #54d6e81b; }
+.shared-code-editors { display: grid; gap: 12px; padding: 0 12px 12px; }
+.shared-code-editor { padding: 12px; border: 1px solid var(--editor-line); border-radius: 10px; background: #111b2a88; }
+.shared-code-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.shared-code-heading h3 { margin: 0; color: #dce8f7; font-size: .92rem; }
+.shared-code-heading > span { color: #94a3b8; font-size: .74rem; }
+.shared-code-editor > p { margin: 6px 0 10px; color: var(--editor-muted); font-size: .78rem; }
+.shared-code-editor textarea { display: block; width: 100%; min-height: 240px; padding: 14px; resize: vertical; border: 1px solid #34465d; border-radius: 8px; outline: none; background: #0d1725; color: #d8e4f3; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .88rem; line-height: 1.65; tab-size: 4; }
+.shared-code-editor textarea:focus { border-color: var(--editor-cyan); box-shadow: 0 0 0 2px #54d6e81b; }
 @media (max-width: 760px) {
     .code-panel-heading { align-items: flex-start; flex-direction: column; }
     .code-panel-help { align-items: flex-start; flex-direction: column; gap: 6px; }
     #object-code-editor { min-height: 220px; }
+    .shared-code-editor textarea { min-height: 200px; }
 }

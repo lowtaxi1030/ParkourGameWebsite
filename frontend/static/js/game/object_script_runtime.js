@@ -22,7 +22,7 @@ function applyPlayerState(player, state, levelSettings) {
 
 function objectState(object, player) {
     const state = {};
-    for (const field of ["id", "type", ...MUTABLE_FIELDS, "portal_id"]) {
+    for (const field of ["id", "type", ...MUTABLE_FIELDS, "portal_id", "push_player"]) {
         if (object[field] !== undefined) state[field] = object[field];
     }
     const bounds = getObjectBounds(object);
@@ -34,9 +34,10 @@ function objectState(object, player) {
     return state;
 }
 
-function applyObjectState(object, state, levelSettings) {
+function applyObjectState(object, state, levelSettings, player) {
     if (!state || typeof state !== "object") return;
 
+    const previousBounds = getObjectBounds(object);
     for (const field of ["x", "y", "width", "height"]) {
         if (Number.isFinite(state[field])) object[field] = state[field];
     }
@@ -52,9 +53,25 @@ function applyObjectState(object, state, levelSettings) {
     object.width = Math.max(MIN_SIZE, Math.min(maximumWidth, Number(object.width) || MIN_SIZE));
     object.height = Math.max(MIN_SIZE, Math.min(maximumHeight, Number(object.height) || MIN_SIZE));
 
-    const bounds = getObjectBounds(object);
-    const x = Math.max(0, Math.min(bounds.x, levelSettings.width - bounds.width));
+    let bounds = getObjectBounds(object);
+    let x = bounds.x;
     const y = Math.max(0, Math.min(bounds.y, levelSettings.height - bounds.height));
+
+    if (object.type === "platform" && object.push_player !== true && player) {
+        const overlapsVertically = player.y < bounds.y + bounds.height &&
+            player.y + player.height > bounds.y;
+        const movingLeftIntoPlayer = overlapsVertically &&
+            bounds.x < previousBounds.x && previousBounds.x >= player.x + player.width &&
+            bounds.x < player.x + player.width;
+        const movingRightIntoPlayer = overlapsVertically &&
+            bounds.x > previousBounds.x && previousBounds.x + previousBounds.width <= player.x &&
+            bounds.x + bounds.width > player.x;
+
+        if (movingLeftIntoPlayer) x = player.x + player.width;
+        else if (movingRightIntoPlayer) x = player.x - bounds.width;
+    }
+
+    x = Math.max(0, Math.min(x, levelSettings.width - bounds.width));
     setObjectBoundsPosition(object, x, y);
 }
 
@@ -149,7 +166,7 @@ export class ObjectScriptRuntime {
         for (const error of message?.errors || []) this.reportObjectError(error.id, error.message);
         for (const update of message?.objects || []) {
             const object = this.entries.get(update.id);
-            if (object) applyObjectState(object, update.state, this.levelSettings);
+            if (object) applyObjectState(object, update.state, this.levelSettings, this.player);
         }
         if (message?.type === "ready") {
             const activeIds = new Set(message.activeIds || []);

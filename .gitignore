@@ -5,3 +5,5 @@ venv/
 .env
 instance/*.db
 .DS_Store
+
+levels/user

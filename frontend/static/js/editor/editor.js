@@ -70,6 +70,8 @@ const propertyColorInput = document.querySelector("#property-color");
 const propertyColorValue = document.querySelector("#property-color-value");
 const propertyPortalIdWrap = document.querySelector("#property-portal-id-wrap");
 const propertyPortalIdInput = document.querySelector("#property-portal-id");
+const propertyPushPlayerWrap = document.querySelector("#property-push-player-wrap");
+const propertyPushPlayerInput = document.querySelector("#property-push-player");
 
 const editorState = {
     level: createEmptyLevel(),
@@ -311,6 +313,7 @@ function createObject(type, x, y) {
         type,
         color: DEFAULT_OBJECT_COLORS[type] || "#ffffff",
         rotation: 0,
+        ...(type === "platform" ? { push_player: false } : {}),
         ...(type === "portal_entry" ? { portal_id: "1" } : {}),
         ...(type === "portal_exit" ? { portal_id: getNextPortalExitId() } : {}),
         x: Math.max(0, Math.min(x, editorState.level.settings.width - size.width)),
@@ -518,6 +521,7 @@ function updatePropertyPanel() {
     const object = getSelectedObject();
     const isPortal = object?.type === "portal_entry" || object?.type === "portal_exit";
     propertyPortalIdWrap.hidden = !isPortal;
+    propertyPushPlayerWrap.hidden = object?.type !== "platform";
     if (!object) return;
     for (const key of ["id", "type", "x", "y", "width", "height"]) {
         propertyInputs[key].value = object[key];
@@ -531,6 +535,7 @@ function updatePropertyPanel() {
         ? object.color : (DEFAULT_OBJECT_COLORS[object.type] || "#ffffff");
     propertyColorValue.textContent = propertyColorInput.value.toUpperCase();
     if (isPortal) propertyPortalIdInput.value = object.portal_id || "1";
+    propertyPushPlayerInput.checked = object.type === "platform" && object.push_player === true;
 }
 
 function updateLevelSettingsPanel() {
@@ -623,6 +628,14 @@ function validateImportedLevel(level) {
             throw new Error(`物件 ${object.id} 的顏色必須是六位數 HEX 色碼。`);
         }
         object.color = object.color || DEFAULT_OBJECT_COLORS[object.type];
+        if (object.type === "platform") {
+            object.push_player ??= false;
+            if (typeof object.push_player !== "boolean") {
+                throw new Error(`物件 ${object.id} 的推開玩家設定必須是開啟或關閉。`);
+            }
+        } else {
+            delete object.push_player;
+        }
         if (object.type === "portal_entry" || object.type === "portal_exit") {
             if (object.portal_id !== undefined && typeof object.portal_id !== "string") {
                 throw new Error(`傳送門 ${object.id} 的 ID 必須是文字。`);
@@ -1269,6 +1282,9 @@ applyPropertiesButton.addEventListener("click", () => {
     }
     if (object.type === "portal_entry" || object.type === "portal_exit") {
         object.portal_id = portalId;
+    }
+    if (object.type === "platform") {
+        object.push_player = propertyPushPlayerInput.checked;
     }
     status.textContent = "已更新物件 ID、位置、大小與顏色。";
     updateAndDraw();
