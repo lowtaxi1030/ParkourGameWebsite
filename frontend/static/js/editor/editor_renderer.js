@@ -45,6 +45,7 @@ export function drawEditor(canvas, state) {
             platform: "#60a5fa",
             decoration: "#94a3b8",
             spike: "#fb7185",
+            coin: "#fbbf24",
             spawn: "#a3e635",
             checkpoint: "#22d3ee",
             portal_entry: "#22d3ee",
@@ -110,6 +111,17 @@ export function drawEditor(canvas, state) {
             context.lineTo(object.width / 2, object.height / 2);
             context.closePath();
             context.fill();
+        } else if (object.type === "coin") {
+            context.beginPath();
+            context.ellipse(0, 0, object.width * 0.36, object.height * 0.46, 0, 0, Math.PI * 2);
+            context.fill();
+            context.strokeStyle = "#fef3c7";
+            context.lineWidth = getObjectStrokeWidth(object);
+            context.stroke();
+            context.beginPath();
+            context.moveTo(0, -object.height * 0.24);
+            context.lineTo(0, object.height * 0.24);
+            context.stroke();
         } else {
             context.fillRect(-object.width / 2, -object.height / 2, object.width, object.height);
         }

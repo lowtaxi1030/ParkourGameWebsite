@@ -1,15 +1,20 @@
 import { getLevel } from "../api.js";
 import { overlapsSpike } from "./collision.js";
+import { ObjectScriptRuntime } from "./object_script_runtime.js";
 import { getObjectBounds, getObjectRotation, getObjectStrokeWidth } from "../shared/object_geometry.js";
 import { GAME_CONFIG, PLAYER_SIZE } from "../shared/config.js";
 
 const canvas = document.querySelector("#game-canvas");
 const context = canvas?.getContext("2d");
 const status = document.querySelector("#game-status");
+const scriptErrorPanel = document.querySelector("#game-script-errors");
+const scriptErrorList = document.querySelector("#game-script-error-list");
 const restartButton = document.querySelector("#restart-game");
 const returnEditorButton = document.querySelector("#return-editor");
 
 const keys = new Set();
+const collectedCoinIds = new Set();
+const objectScriptRuntime = new ObjectScriptRuntime();
 let level = null;
 let player = null;
 let gameViewWidth = GAME_CONFIG.canvasWidth;
@@ -22,6 +27,13 @@ let cameraY = 0;
 const CAMERA_SMOOTHING = 8;
 let completed = false;
 let lastTime = performance.now();
+
+function showScriptError(objectId, message) {
+    const item = document.createElement("li");
+    item.textContent = `物件 ${objectId}：${message}`;
+    scriptErrorList.append(item);
+    scriptErrorPanel.hidden = false;
+}
 
 function resizeCanvasBackingStore() {
     if (!canvas || !context) return;
@@ -89,9 +101,10 @@ function updateCamera(delta) {
     cameraY += (targetY - cameraY) * smoothing;
 }
 
-function resetGame(message = "") {
+function resetGame(message = "", resetCoins = false) {
     if (!level) return;
     portalCooldown = 0;
+    if (resetCoins) collectedCoinIds.clear();
     const spawn = level.objects.find((object) => object.type === "spawn");
     const spawnBounds = spawn ? getObjectBounds(spawn) : null;
     if (!respawnPoint) {
@@ -124,10 +137,12 @@ function draw() {
     context.save();
     context.translate(-cameraX, -cameraY);
     for (const object of objects) {
+        if (object.type === "coin" && collectedCoinIds.has(object.id)) continue;
         const defaultColors = {
             platform: "#60a5fa",
             decoration: "#94a3b8",
             spike: "#fb7185",
+            coin: "#fbbf24",
             spawn: "#a3e635",
             checkpoint: "#22d3ee",
             portal_entry: "#22d3ee",
@@ -196,6 +211,17 @@ function draw() {
             context.lineTo(object.width / 2, object.height / 2);
             context.closePath();
             context.fill();
+        } else if (object.type === "coin") {
+            context.beginPath();
+            context.ellipse(0, 0, object.width * 0.36, object.height * 0.46, 0, 0, Math.PI * 2);
+            context.fill();
+            context.strokeStyle = "#fef3c7";
+            context.lineWidth = getObjectStrokeWidth(object);
+            context.stroke();
+            context.beginPath();
+            context.moveTo(0, -object.height * 0.24);
+            context.lineTo(0, object.height * 0.24);
+            context.stroke();
         } else {
             context.fillRect(-object.width / 2, -object.height / 2, object.width, object.height);
         }
@@ -258,6 +284,12 @@ function update(delta) {
 
     for (const object of level.objects) {
         const bounds = getObjectBounds(object);
+        if (object.type === "coin") {
+            if (!collectedCoinIds.has(object.id) && overlaps(player, bounds)) {
+                collectedCoinIds.add(object.id);
+            }
+            continue;
+        }
         if (object.type === "checkpoint" && overlaps(player, bounds) &&
             object.id !== activeCheckpointId) {
             activeCheckpointId = object.id;
@@ -322,7 +354,7 @@ window.addEventListener("keydown", (event) => {
     keys.add(event.code);
 });
 window.addEventListener("keyup", (event) => keys.delete(event.code));
-restartButton?.addEventListener("click", resetGame);
+restartButton?.addEventListener("click", () => resetGame("", true));
 
 function bindTouchControls() {
     for (const button of document.querySelectorAll("[data-game-key]")) {
@@ -374,6 +406,7 @@ function loop(now) {
 
     try {
         update(delta);
+        objectScriptRuntime.update(delta, player);
     } catch (error) {
         console.error("遊戲更新發生錯誤：", error);
         status.textContent = `遊戲更新錯誤：${error.message}`;
@@ -435,14 +468,20 @@ async function initialize() {
         activeCheckpointId = null;
         portalCooldown = 0;
 
-        resetGame();
+        resetGame("", true);
         status.textContent = `關卡：${level.metadata.name}（物件：${level.objects.length} 個）`;
+        objectScriptRuntime.start(level.objects, level.settings, player, (objectId, message) => {
+            console.error(`物件 ${objectId} 的程式錯誤：`, message);
+            showScriptError(objectId, message);
+        });
     } catch (error) {
         status.textContent = `載入失敗：${error.message}`;
         context.fillStyle = "#101b2b";
         context.fillRect(0, 0, gameViewWidth, gameViewHeight);
     }
 }
+
+window.addEventListener("pagehide", () => objectScriptRuntime.stop());
 
 initialize();
 requestAnimationFrame(loop);

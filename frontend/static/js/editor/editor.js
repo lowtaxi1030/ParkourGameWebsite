@@ -296,6 +296,7 @@ const DEFAULT_OBJECT_COLORS = {
     platform: "#60a5fa",
     decoration: "#94a3b8",
     spike: "#fb7185",
+    coin: "#fbbf24",
     spawn: "#a3e635",
     checkpoint: "#22d3ee",
     portal_entry: "#22d3ee",
@@ -607,7 +608,7 @@ function validateImportedLevel(level) {
     const portalExitIds = new Set();
     for (const object of level.objects) {
         if (!object || typeof object !== "object" ||
-            !["platform", "decoration", "spike", "spawn", "checkpoint", "portal_entry", "portal_exit", "goal"].includes(object.type)) {
+            !["platform", "decoration", "spike", "coin", "spawn", "checkpoint", "portal_entry", "portal_exit", "goal"].includes(object.type)) {
             throw new Error("物件資料或物件類型不正確。");
         }
         if (typeof object.id !== "string" || !/^[a-zA-Z0-9_-]{1,64}$/.test(object.id) || ids.has(object.id)) {

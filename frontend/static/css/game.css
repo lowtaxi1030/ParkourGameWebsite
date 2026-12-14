@@ -8,6 +8,9 @@
 canvas { display: block; width: 100%; height: auto; }
 .game-toolbar { display: flex; align-items: center; justify-content: space-between; margin: 12px 0; }
 .game-toolbar button { padding: 8px 12px; cursor: pointer; }
+.game-script-errors { margin: 0 0 12px; padding: 12px 16px; border: 1px solid #b94b5a; border-radius: 10px; background: #3a202b; color: #ffe4e6; }
+.game-script-errors strong { display: block; margin-bottom: 5px; font-size: .9rem; }
+.game-script-errors ul { display: grid; gap: 4px; margin: 0; padding-left: 20px; color: #fecdd3; font: .8rem/1.55 ui-monospace, SFMono-Regular, Consolas, monospace; overflow-wrap: anywhere; }
 
 
 .touch-controls { display: none; justify-content: center; gap: 18px; margin: 18px auto; }

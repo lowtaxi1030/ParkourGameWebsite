@@ -52,6 +52,9 @@
                 <button class="editor-tool-button" type="button" data-editor-tool="spike" aria-label="尖刺" aria-pressed="false" title="尖刺" data-tooltip="尖刺">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19L12 5l9 14H3z"/></svg>
                 </button>
+                <button class="editor-tool-button" type="button" data-editor-tool="coin" aria-label="金幣" aria-pressed="false" title="金幣" data-tooltip="金幣（可撿取，暫無其他效果）">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M14.5 9.5c-.6-.7-1.4-1-2.5-1-1.4 0-2.5.8-2.5 2s1.1 1.7 2.5 2 2.5.8 2.5 2-1.1 2-2.5 2c-1.1 0-1.9-.3-2.5-1M12 7v10"/></svg>
+                </button>
                 <button class="editor-tool-button" type="button" data-editor-tool="spawn" aria-label="出生點" aria-pressed="false" title="出生點" data-tooltip="出生點">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v8m-4-4h8"/></svg>
                 </button>
@@ -155,7 +158,7 @@
     <section id="object-code-panel" class="object-code-panel panel-card" aria-label="物件程式編輯區" hidden>
         <div class="code-panel-heading">
             <div class="section-heading"><span class="section-mark mark-cyan"></span><h2>物件程式</h2></div>
-            <div class="code-panel-help"><p>程式會儲存在物件中；目前只編輯與保存，不會執行。</p><a href="{{ url_for('pages.script_guide') }}">查看程式語法說明</a></div>
+            <div class="code-panel-help"><p>遊戲開始後會執行 onStart 與 onUpdate；用 this_ob 修改目前物件。</p><a href="{{ url_for('pages.script_guide') }}">查看程式語法說明</a></div>
         </div>
         <div id="object-code-tabs" class="object-code-tabs" role="tablist" aria-label="物件程式分頁"></div>
         <p id="object-code-empty" class="object-code-empty">選取畫布上的物件即可開啟程式分頁。關閉分頁不會刪除程式內容。</p>

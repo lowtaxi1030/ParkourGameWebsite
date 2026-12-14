@@ -1,0 +1,43 @@
+{
+  "id": "83d29c1763c9",
+  "version": 1,
+  "metadata": {
+    "name": "測試程式碼功能",
+    "author": "Player",
+    "description": ""
+  },
+  "settings": {
+    "width": 3200,
+    "height": 960,
+    "viewport_width": 960,
+    "viewport_height": 540,
+    "tile_size": 32,
+    "gravity": 980.0,
+    "move_speed": 300.0,
+    "jump_strength": 520.0
+  },
+  "objects": [
+    {
+      "id": "platform_3B1vxMJM",
+      "type": "platform",
+      "color": "#60a5fa",
+      "x": 288.0,
+      "y": 288.0,
+      "width": 128.0,
+      "height": 32.0,
+      "rotation": 0,
+      "script": "while (true) { if (this_ob.x > 50) this_ob.x += 100}"
+    },
+    {
+      "id": "spawn_2UgBvBRO",
+      "type": "spawn",
+      "color": "#a3e635",
+      "x": 288.0,
+      "y": 224.0,
+      "width": 30.0,
+      "height": 52.0,
+      "rotation": 0,
+      "script": ""
+    }
+  ]
+}

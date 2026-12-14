@@ -10,8 +10,8 @@
     </header>
 
     <section class="guide-card guide-notice">
-        <h2>目前可使用的範圍</h2>
-        <p>現在可以編寫、修改和保存程式文字，也可以匯出到關卡 JSON。程式目前不會執行，也不會檢查語法是否正確。遊戲事件和可控制的物件功能，會等規則確認後再加入。</p>
+        <h2>程式何時執行</h2>
+        <p>物件程式會在遊戲載入關卡時執行一次，之後每幀更新。程式在隔離的背景環境執行，不能操作網頁，也不能連線到網路。若程式發生錯誤或執行太久，該物件的程式會停止，其他遊戲功能仍可繼續使用。</p>
     </section>
 
     <section class="guide-card">
@@ -27,7 +27,7 @@
 
     <section class="guide-card">
         <h2>目前物件：this_ob</h2>
-        <p>在物件自己的程式中，<code>this_ob</code> 代表這段程式所屬的物件。程式執行功能接上後，可以透過它讀取或修改物件資料，例如位置、大小和顏色：</p>
+        <p>在物件自己的程式中，<code>this_ob</code> 代表這段程式所屬的物件。可以讀取或修改位置、大小、角度和顏色；<code>id</code> 與 <code>type</code> 可以讀取，但不能修改：</p>
         <pre><code>// 讀取目前物件的 X 位置
 const currentX = this_ob.x;
 
@@ -37,12 +37,63 @@ this_ob.y = 128;
 
 // 修改目前物件的顏色
 this_ob.color = "#60a5fa";</code></pre>
-        <p class="guide-note">每個物件分頁中的 this_ob 都指向該分頁所屬的物件，不需要另外尋找物件 ID。目前編輯器只保存程式文字，尚未執行這些操作。</p>
+        <p class="guide-note">每個物件分頁中的 this_ob 都指向該分頁所屬的物件，不需要另外尋找物件 ID。位置會限制在關卡範圍內，寬高最小為 8。</p>
+    </section>
+
+    <section class="guide-card">
+        <h2>讀取玩家資料與碰撞狀態</h2>
+        <p><code>player</code> 可以讀取或調整目前玩家的位置、大小、移動速度和是否站在平台上：</p>
+        <pre><code>function onUpdate(delta) {
+    const playerX = player.x;
+    const playerY = player.y;
+    const isStanding = player.grounded;
+    player.vx = 180;
+}</code></pre>
+        <p>可調整的欄位有 <code>x</code>、<code>y</code>、<code>width</code>、<code>height</code>、<code>vx</code>、<code>vy</code> 和 <code>grounded</code>。位置與大小的單位是像素，速度的單位是每秒像素；位置和大小會限制在關卡可用範圍內。</p>
+        <p>也可以讀取玩家的邊界：<code>player.top</code>、<code>player.bottom</code>、<code>player.left</code>、<code>player.right</code>。上、左邊界分別等於 <code>y</code>、<code>x</code>；下、右邊界分別等於 <code>y + height</code>、<code>x + width</code>。這四個值會隨玩家位置和大小更新，不能直接修改。</p>
+        <p><code>this_ob.playerInX</code> 和 <code>this_ob.playerInY</code> 會分別判斷玩家與物件在 X 軸、Y 軸的範圍是否重疊。兩個欄位都是唯讀的布林值。</p>
+        <p><code>this_ob.collideplayer</code> 會在 X 軸和 Y 軸都重疊時回傳 <code>true</code>，否則回傳 <code>false</code>。判斷方式是比較玩家與物件的矩形範圍；尖刺也使用矩形範圍判斷。</p>
+        <pre><code>function onUpdate(delta) {
+    if (this_ob.collideplayer) {
+        this_ob.color = "#22d3ee";
+    } else {
+        this_ob.color = "#fbbf24";
+    }
+}</code></pre>
+        <p class="guide-note">碰撞狀態會在每次遊戲更新時刷新。像尖刺這種斜角物件，目前也是用矩形範圍判斷程式中的碰觸狀態。</p>
+    </section>
+
+    <section class="guide-card">
+        <h2>遊戲更新函式</h2>
+        <h3>onStart()</h3>
+        <p>載入關卡時執行一次，適合設定物件起始狀態。</p>
+        <h3>onUpdate(delta)</h3>
+        <p>遊戲進行時持續執行。<code>delta</code> 是距離上次更新的秒數，用它計算移動量，速度才不會因電腦快慢而不同。</p>
+        <pre><code>const speed = 80;
+let direction = 1;
+
+function onStart() {
+    this_ob.color = "#22d3ee";
+}
+
+function onUpdate(delta) {
+    this_ob.x += direction * speed * delta;
+
+    if (this_ob.x &lt; 0) {
+        this_ob.x = 0;
+        direction = 1;
+    }
+    if (this_ob.x &gt; 400) {
+        this_ob.x = 400;
+        direction = -1;
+    }
+}</code></pre>
+        <p class="guide-note">函式名稱要完全寫成 onStart 和 onUpdate。沒有定義的函式不會執行。</p>
     </section>
 
     <section class="guide-card">
         <h2>JavaScript 基本寫法</h2>
-        <p>以下範例介紹 JavaScript 的基本語法，目前只作為寫法參考，不會改變遊戲中的物件。</p>
+        <p>以下範例介紹 JavaScript 的基本語法，可搭配上方的遊戲更新函式使用。</p>
 
         <h3>建立變數</h3>
         <pre><code>const speed = 120;       // 不會重新指定的值
