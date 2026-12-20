@@ -17,7 +17,6 @@ function applyPlayerState(player, state, levelSettings) {
     if (typeof state.grounded === "boolean") player.grounded = state.grounded;
 
     player.x = Math.max(0, Math.min(levelSettings.width - player.width, player.x));
-    player.y = Math.max(0, Math.min(levelSettings.height, player.y));
 }
 
 function objectState(object, player) {
