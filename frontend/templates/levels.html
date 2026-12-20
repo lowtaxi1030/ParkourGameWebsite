@@ -1,8 +1,20 @@
 {% extends "base.html" %}
 {% block title %}關卡 - Parkour Studio{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/levels.css') }}">{% endblock %}
 {% block content %}
 <h1>我的關卡</h1>
 <p>已儲存的關卡會顯示在這裡。</p>
+<section class="project-script-panel" aria-labelledby="project-script-title">
+    <div class="project-script-heading">
+        <div>
+            <h2 id="project-script-title">全部專案共用程式碼</h2>
+            <p>同一台裝置上的關卡都會使用這段程式。內容會自動保存到這台裝置，不會放進關卡檔案。</p>
+        </div>
+        <span id="project-script-count">0 / 50000</span>
+    </div>
+    <textarea id="project-script-editor" maxlength="50000" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="全部專案共用 JavaScript 程式" placeholder="在這裡輸入共用程式碼"></textarea>
+    <p id="project-script-status" class="project-script-status" role="status" aria-live="polite">程式會在遊戲載入時執行一次，物件程式可使用 projectShared。</p>
+</section>
 <div id="level-list" class="level-list"><p>正在載入關卡……</p></div>
 {% endblock %}
 {% block scripts %}<script type="module" src="{{ url_for('static', filename='js/levels.js') }}"></script>{% endblock %}

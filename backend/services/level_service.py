@@ -21,6 +21,7 @@ DEFAULT_OBJECT_COLORS = {
 }
 SAFE_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
 MAX_OBJECT_SCRIPT_LENGTH = 50000
+MAX_SHARED_SCRIPT_LENGTH = 50000
 
 
 def _level_folder(levels_dir):
@@ -56,6 +57,10 @@ def validate_level(data):
         raise ValueError("關卡必須包含 metadata、settings 及 objects。")
     if len(objects) > 5000:
         raise ValueError("單一關卡最多只能有 5000 個物件。")
+
+    shared_script = data.get("shared_script", "")
+    if not isinstance(shared_script, str) or len(shared_script) > MAX_SHARED_SCRIPT_LENGTH:
+        raise ValueError(f"同關卡共用程式不可超過 {MAX_SHARED_SCRIPT_LENGTH} 個字元")
 
     level_id = data.get("id") or uuid4().hex[:12]
     if not isinstance(level_id, str) or not SAFE_ID.fullmatch(level_id):
@@ -153,6 +158,7 @@ def validate_level(data):
     return {
         "id": level_id,
         "version": version,
+        "shared_script": shared_script,
         "metadata": {
             "name": str(metadata.get("name", "未命名關卡"))[:80],
             "author": str(metadata.get("author", "Player"))[:40],

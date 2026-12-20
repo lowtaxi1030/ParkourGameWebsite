@@ -11,6 +11,7 @@ const scriptErrorPanel = document.querySelector("#game-script-errors");
 const scriptErrorList = document.querySelector("#game-script-error-list");
 const restartButton = document.querySelector("#restart-game");
 const returnEditorButton = document.querySelector("#return-editor");
+const PROJECT_SHARED_SCRIPT_KEY = "parkour_project_shared_script";
 
 const keys = new Set();
 const collectedCoinIds = new Set();
@@ -30,7 +31,12 @@ let lastTime = performance.now();
 
 function showScriptError(objectId, message) {
     const item = document.createElement("li");
-    item.textContent = `物件 ${objectId}：${message}`;
+    const label = objectId === "@project_shared"
+        ? "全部專案共用程式"
+        : objectId === "@level_shared"
+            ? "同關卡共用程式"
+            : `物件 ${objectId}`;
+    item.textContent = `${label}：${message}`;
     scriptErrorList.append(item);
     scriptErrorPanel.hidden = false;
 }
@@ -470,7 +476,16 @@ async function initialize() {
 
         resetGame("", true);
         status.textContent = `關卡：${level.metadata.name}（物件：${level.objects.length} 個）`;
-        objectScriptRuntime.start(level.objects, level.settings, player, (objectId, message) => {
+        let projectSharedScript = "";
+        try {
+            projectSharedScript = localStorage.getItem(PROJECT_SHARED_SCRIPT_KEY) || "";
+        } catch (error) {
+            console.warn("無法讀取同裝置共用程式。", error);
+        }
+        objectScriptRuntime.start(level.objects, level.settings, player, {
+            project: projectSharedScript,
+            level: level.shared_script || "",
+        }, (objectId, message) => {
             console.error(`物件 ${objectId} 的程式錯誤：`, message);
             showScriptError(objectId, message);
         });

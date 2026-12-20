@@ -1,6 +1,59 @@
 import { deleteLevel, getLevels } from "./api.js";
 
 const list = document.querySelector("#level-list");
+const projectScriptEditor = document.querySelector("#project-script-editor");
+const projectScriptCount = document.querySelector("#project-script-count");
+const projectScriptStatus = document.querySelector("#project-script-status");
+const PROJECT_SHARED_SCRIPT_KEY = "parkour_project_shared_script";
+const MAX_PROJECT_SCRIPT_LENGTH = 50000;
+let projectScriptSaveTimer = null;
+
+try {
+    projectScriptEditor.value = localStorage.getItem(PROJECT_SHARED_SCRIPT_KEY) || "";
+    projectScriptCount.textContent = `${projectScriptEditor.value.length} / ${MAX_PROJECT_SCRIPT_LENGTH}`;
+} catch (error) {
+    projectScriptStatus.textContent = "無法讀取這台裝置保存的共用程式。";
+}
+
+function saveProjectScript() {
+    if (projectScriptSaveTimer !== null) {
+        window.clearTimeout(projectScriptSaveTimer);
+        projectScriptSaveTimer = null;
+    }
+    try {
+        localStorage.setItem(PROJECT_SHARED_SCRIPT_KEY, projectScriptEditor.value);
+        projectScriptStatus.textContent = "已保存到這台裝置；遊戲載入時會執行。";
+        return true;
+    } catch (error) {
+        projectScriptStatus.textContent = "保存失敗，請確認瀏覽器允許保存資料。";
+        return false;
+    }
+}
+
+projectScriptEditor.addEventListener("input", () => {
+    projectScriptCount.textContent = `${projectScriptEditor.value.length} / ${MAX_PROJECT_SCRIPT_LENGTH}`;
+    projectScriptStatus.textContent = "正在保存……";
+    if (projectScriptSaveTimer !== null) window.clearTimeout(projectScriptSaveTimer);
+    projectScriptSaveTimer = window.setTimeout(saveProjectScript, 300);
+});
+
+projectScriptEditor.addEventListener("keydown", (event) => {
+    if (event.key !== "Tab" || event.shiftKey) return;
+    event.preventDefault();
+    projectScriptEditor.setRangeText(
+        "    ",
+        projectScriptEditor.selectionStart,
+        projectScriptEditor.selectionEnd,
+        "end"
+    );
+    projectScriptEditor.dispatchEvent(new Event("input", { bubbles: true }));
+});
+
+window.addEventListener("pagehide", saveProjectScript);
+list.addEventListener("click", (event) => {
+    const playLink = event.target.closest('a[href^="/game?"]');
+    if (playLink && !saveProjectScript()) event.preventDefault();
+});
 
 async function renderLevels() {
     try {

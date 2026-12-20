@@ -92,6 +92,36 @@ function onUpdate(delta) {
     </section>
 
     <section class="guide-card">
+        <h2>共用程式碼區</h2>
+        <p>底部編輯區有兩個大型共用程式欄位。兩者都會在遊戲載入時、物件程式開始前執行一次；物件程式可以使用它們放進共用物件的資料與函式。</p>
+        <h3>同關卡共用程式碼</h3>
+        <p>內容跟著關卡保存，也會包含在匯出的關卡檔案。請把要共用的資料或函式放在 <code>levelShared</code> 上，該關卡的物件程式都能讀取或修改。</p>
+        <h3>全部專案共用程式碼</h3>
+        <p>內容保存在目前裝置的瀏覽器，這台裝置開啟的各個關卡都能使用。它不會放進關卡存檔或匯出檔；換裝置或清除瀏覽器資料後就不會保留。請把共用資料或函式放在 <code>projectShared</code> 上。</p>
+        <pre><code>// 同關卡共用程式區
+levelShared.speed = 120;
+levelShared.advanceX = function (currentX, delta) {
+    return currentX + levelShared.speed * delta;
+};
+
+// 物件程式可以使用
+function onUpdate(delta) {
+    this_ob.x = levelShared.advanceX(this_ob.x, delta);
+}</code></pre>
+        <p>共用程式裡的函式不能只用函式名稱呼叫。假設共用程式建立了 <code>projectShared.hMoveingObject</code>，物件程式也必須用 <code>projectShared.hMoveingObject()</code> 呼叫；如果函式放在同關卡共用區，就用 <code>levelShared.函式名稱()</code>。</p>
+        <pre><code>// 全部專案共用程式區
+projectShared.hMoveingObject = function () {
+    // 共用功能寫在這裡
+};
+
+// 物件程式
+function onUpdate(delta) {
+    projectShared.hMoveingObject();
+}</code></pre>
+        <p class="guide-note">共用區中的 <code>let</code> 或 <code>const</code> 只在該區自己的程式內有效。要讓物件程式使用資料或函式，請放到 <code>levelShared</code> 或 <code>projectShared</code> 上。每區最多 50000 個字元；錯誤會顯示在遊玩畫面上方。</p>
+    </section>
+
+    <section class="guide-card">
         <h2>JavaScript 基本寫法</h2>
         <p>以下範例介紹 JavaScript 的基本語法，可搭配上方的遊戲更新函式使用。</p>
 

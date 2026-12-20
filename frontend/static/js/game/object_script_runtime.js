@@ -88,12 +88,13 @@ export class ObjectScriptRuntime {
         this.pendingPlayer = null;
     }
 
-    start(objects, levelSettings, player, onError) {
+    start(objects, levelSettings, player, sharedScripts, onError) {
         this.stop();
         const scriptedObjects = objects.filter((object) =>
             typeof object.script === "string" && object.script.trim()
         );
-        if (scriptedObjects.length === 0) return;
+        const hasSharedScripts = Boolean(sharedScripts?.project?.trim() || sharedScripts?.level?.trim());
+        if (scriptedObjects.length === 0 && !hasSharedScripts) return;
 
         this.levelSettings = levelSettings;
         this.player = player;
@@ -119,6 +120,7 @@ export class ObjectScriptRuntime {
                     script: object.script,
                 })),
                 player,
+                sharedScripts,
             });
         } catch (error) {
             this.failAll(error.message, "");

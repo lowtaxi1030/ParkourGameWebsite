@@ -36,6 +36,10 @@ const objectCodeEditor = document.querySelector("#object-code-editor");
 const objectCodeCount = document.querySelector("#object-code-count");
 const objectCodePanel = document.querySelector("#object-code-panel");
 const objectCodeToggle = document.querySelector("#toggle-object-code");
+const levelSharedCodeEditor = document.querySelector("#level-shared-code-editor");
+const levelSharedCodeCount = document.querySelector("#level-shared-code-count");
+const projectSharedCodeEditor = document.querySelector("#project-shared-code-editor");
+const projectSharedCodeCount = document.querySelector("#project-shared-code-count");
 const multiPropertyInputs = {
     x: document.querySelector("#property-multi-x"),
     y: document.querySelector("#property-multi-y"),
@@ -105,6 +109,19 @@ let codeEditObjectId = null;
 const HANDLE_SIZE = 12;
 const MIN_OBJECT_SIZE = 8;
 const MAX_OBJECT_SCRIPT_LENGTH = 50000;
+const MAX_SHARED_SCRIPT_LENGTH = 50000;
+const PROJECT_SHARED_SCRIPT_KEY = "parkour_project_shared_script";
+let projectSharedScript = "";
+let renderedLevelSharedScript = null;
+let renderedProjectSharedScript = null;
+let sharedCodeEditActive = false;
+let projectCodeSaveTimer = null;
+
+try {
+    projectSharedScript = localStorage.getItem(PROJECT_SHARED_SCRIPT_KEY) || "";
+} catch (error) {
+    console.warn("無法讀取同裝置共用程式。", error);
+}
 const ROTATION_HANDLE_OFFSET = 22;
 const ROTATION_HANDLE_RADIUS = 12;
 
@@ -366,6 +383,25 @@ function scheduleDraftSave() {
     }, 350);
 }
 
+function saveProjectSharedScriptNow() {
+    if (projectCodeSaveTimer !== null) {
+        window.clearTimeout(projectCodeSaveTimer);
+        projectCodeSaveTimer = null;
+    }
+    try {
+        localStorage.setItem(PROJECT_SHARED_SCRIPT_KEY, projectSharedScript);
+        return true;
+    } catch (error) {
+        console.warn("無法保存同裝置共用程式。", error);
+        return false;
+    }
+}
+
+function scheduleProjectSharedScriptSave() {
+    if (projectCodeSaveTimer !== null) window.clearTimeout(projectCodeSaveTimer);
+    projectCodeSaveTimer = window.setTimeout(saveProjectSharedScriptNow, 300);
+}
+
 function restoreLocalDraft(levelId = null) {
     const key = `parkour_editor_autosave:${levelId || "draft"}`;
     try {
@@ -386,6 +422,7 @@ function restoreLocalDraft(levelId = null) {
 window.addEventListener("pagehide", () => {
     if (autosaveTimer !== null) window.clearTimeout(autosaveTimer);
     saveDraftNow();
+    saveProjectSharedScriptNow();
 });
 
 function updateAndDraw() {
@@ -495,6 +532,21 @@ function updateCodePanel() {
         renderedCodeObjectId = null;
         objectCodeCount.textContent = `0 / ${MAX_OBJECT_SCRIPT_LENGTH}`;
     }
+
+    const levelScript = editorState.level.shared_script || "";
+    if (renderedLevelSharedScript !== levelScript ||
+        (levelSharedCodeEditor !== document.activeElement && levelSharedCodeEditor.value !== levelScript)) {
+        levelSharedCodeEditor.value = levelScript;
+        renderedLevelSharedScript = levelScript;
+    }
+    levelSharedCodeCount.textContent = `${levelSharedCodeEditor.value.length} / ${MAX_SHARED_SCRIPT_LENGTH}`;
+
+    if (renderedProjectSharedScript !== projectSharedScript ||
+        (projectSharedCodeEditor !== document.activeElement && projectSharedCodeEditor.value !== projectSharedScript)) {
+        projectSharedCodeEditor.value = projectSharedScript;
+        renderedProjectSharedScript = projectSharedScript;
+    }
+    projectSharedCodeCount.textContent = `${projectSharedCodeEditor.value.length} / ${MAX_SHARED_SCRIPT_LENGTH}`;
 }
 
 function updatePropertyPanel() {
@@ -579,6 +631,10 @@ function updateLevelSettingsPanel() {
 function validateImportedLevel(level) {
     if (!level || typeof level !== "object" || Array.isArray(level)) {
         throw new Error("JSON 最外層必須是物件。");
+    }
+    level.shared_script ??= "";
+    if (typeof level.shared_script !== "string" || level.shared_script.length > MAX_SHARED_SCRIPT_LENGTH) {
+        throw new Error(`同關卡共用程式不可超過 ${MAX_SHARED_SCRIPT_LENGTH} 個字元。`);
     }
     if (!level.metadata || typeof level.metadata !== "object" || Array.isArray(level.metadata) ||
         !level.settings || typeof level.settings !== "object" || Array.isArray(level.settings) ||
@@ -1147,6 +1203,7 @@ window.addEventListener("keydown", (event) => {
 saveButton.addEventListener("click", async () => {
     editorState.level.metadata.name = levelNameInput.value.trim() || "未命名關卡";
     try {
+        if (!saveProjectSharedScriptNow()) throw new Error("無法保存同裝置共用程式。");
         const previousDraftKey = draftStorageKey();
         const saved = await saveLevel(editorState.level);
         editorState.level = saved;
@@ -1318,6 +1375,49 @@ objectCodeEditor.addEventListener("keydown", (event) => {
         "end"
     );
     objectCodeEditor.dispatchEvent(new Event("input", { bubbles: true }));
+});
+
+levelSharedCodeEditor.addEventListener("input", () => {
+    if (!sharedCodeEditActive) {
+        recordChange();
+        sharedCodeEditActive = true;
+    }
+    editorState.level.shared_script = levelSharedCodeEditor.value;
+    renderedLevelSharedScript = levelSharedCodeEditor.value;
+    levelSharedCodeCount.textContent = `${levelSharedCodeEditor.value.length} / ${MAX_SHARED_SCRIPT_LENGTH}`;
+    scheduleDraftSave();
+});
+levelSharedCodeEditor.addEventListener("blur", () => {
+    sharedCodeEditActive = false;
+});
+levelSharedCodeEditor.addEventListener("keydown", (event) => {
+    if (event.key !== "Tab" || event.shiftKey) return;
+    event.preventDefault();
+    levelSharedCodeEditor.setRangeText(
+        "    ",
+        levelSharedCodeEditor.selectionStart,
+        levelSharedCodeEditor.selectionEnd,
+        "end"
+    );
+    levelSharedCodeEditor.dispatchEvent(new Event("input", { bubbles: true }));
+});
+
+projectSharedCodeEditor.addEventListener("input", () => {
+    projectSharedScript = projectSharedCodeEditor.value;
+    renderedProjectSharedScript = projectSharedScript;
+    projectSharedCodeCount.textContent = `${projectSharedScript.length} / ${MAX_SHARED_SCRIPT_LENGTH}`;
+    scheduleProjectSharedScriptSave();
+});
+projectSharedCodeEditor.addEventListener("keydown", (event) => {
+    if (event.key !== "Tab" || event.shiftKey) return;
+    event.preventDefault();
+    projectSharedCodeEditor.setRangeText(
+        "    ",
+        projectSharedCodeEditor.selectionStart,
+        projectSharedCodeEditor.selectionEnd,
+        "end"
+    );
+    projectSharedCodeEditor.dispatchEvent(new Event("input", { bubbles: true }));
 });
 
 objectCodeToggle.addEventListener("click", () => {
@@ -1496,6 +1596,7 @@ importFileInput.addEventListener("change", async () => {
 testButton.addEventListener("click", () => {
     editorState.level.metadata.name = levelNameInput.value.trim() || "未命名關卡";
     try {
+        if (!saveProjectSharedScriptNow()) throw new Error("無法保存同裝置共用程式。");
         validateImportedLevel(editorState.level);
         sessionStorage.setItem("parkour_test_level", JSON.stringify(editorState.level));
         const testUrl = new URL("/game", window.location.origin);

@@ -2,6 +2,8 @@ const scriptObjects = new Map();
 const MUTABLE_FIELDS = ["x", "y", "width", "height", "rotation", "color"];
 const PLAYER_FIELDS = ["x", "y", "width", "height", "vx", "vy", "grounded"];
 let playerApi = {};
+let projectShared = {};
+let levelShared = {};
 
 function changedPlayerFields(before) {
     const changed = {};
@@ -26,9 +28,26 @@ function reportError(id, error) {
     };
 }
 
-function initialize(objects, playerState) {
+function runSharedScript(id, source, errors) {
+    if (typeof source !== "string" || !source.trim()) return;
+    try {
+        const run = new Function(
+            "projectShared", "levelShared",
+            `"use strict";\n${source}`
+        );
+        run(projectShared, levelShared);
+    } catch (error) {
+        errors.push(reportError(id, error));
+    }
+}
+
+function initialize(objects, playerState, sharedScripts = {}) {
     scriptObjects.clear();
     const errors = [];
+    projectShared = {};
+    levelShared = {};
+    runSharedScript("@project_shared", sharedScripts.project, errors);
+    runSharedScript("@level_shared", sharedScripts.level, errors);
     playerApi = Object.fromEntries(PLAYER_FIELDS.map((field) => [field, playerState[field]]));
     for (const [field, getValue] of Object.entries({
         top: () => playerApi.y,
@@ -64,13 +83,13 @@ function initialize(objects, playerState) {
                 });
             }
             const getHooks = new Function(
-                "this_ob", "player",
+                "this_ob", "player", "projectShared", "levelShared",
                 `"use strict";\n${item.script}\nreturn {\n` +
                     '  onStart: typeof onStart === "function" ? onStart : null,\n' +
                     '  onUpdate: typeof onUpdate === "function" ? onUpdate : null\n' +
                     "};"
             );
-            const hooks = getHooks(object, playerApi);
+            const hooks = getHooks(object, playerApi, projectShared, levelShared);
             entry.hooks = hooks;
             scriptObjects.set(object.id, entry);
             hooks.onStart?.();
@@ -137,7 +156,9 @@ function update(delta, currentObjects, playerState) {
 self.addEventListener("message", (event) => {
     const message = event.data;
     try {
-        if (message?.type === "initialize") initialize(message.objects || [], message.player || {});
+        if (message?.type === "initialize") {
+            initialize(message.objects || [], message.player || {}, message.sharedScripts || {});
+        }
         else if (message?.type === "update") update(message.delta, message.objects || [], message.player || {});
     } catch (error) {
         self.postMessage({ type: "error", message: String(error?.message || error).slice(0, 500) });

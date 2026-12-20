@@ -3,6 +3,7 @@ import { GAME_CONFIG } from "./config.js";
 export function createEmptyLevel() {
     return {
         version: 1,
+        shared_script: "",
         metadata: {
             name: "未命名關卡",
             author: "Player",
